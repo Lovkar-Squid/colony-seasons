@@ -82,7 +82,7 @@ right-click a block to mark a spot; sneak and right-click a mark to remove it. I
 puts the pieces up, after the town hall and the square, and takes them down afterwards; the marks stay for next year. A
 colony has up to 64 marks, and the wand's holder sees them as outlines. A mark must be inside the colony's claim, in
 empty air, outside every building and at least 5 blocks from the festival marker, and you need the right to manage the
-colony's huts. `decorator.streetLights` (off by default) adds thin fairy lights on every third fence or wall post beside
+colony's huts. The lantern posts he puts up light themselves at dusk and go out at dawn; a post you place yourself stays as you set it. `decorator.streetLights` (off by default) adds thin fairy lights on every third fence or wall post beside
 a path.
 
 ## Festival stalls (Trade Post for MineColonies)
@@ -92,6 +92,22 @@ market stalls with striped awnings while a festival set stands. On festival days
 goods there (the decorations, never the rockets or the crates; each sale takes one good from his Workshop above one batch of it), and each sale pays the colony into Trade
 Post's balance, at most one Trade Coin per stall per day. The mod keeps no money of its own. `compat.tradePostBridge =
 false` turns the stalls off. Without Trade Post nothing changes.
+
+## Snow in winter
+
+New in 0.3.0. In winter the colony looks as if it has snowed: the natural ground, the tops of the trees and the roofs of
+the houses are drawn white, with the game's own snow texture. It is a look and nothing else, drawn by each player's own
+game: no snow layers, no block changes, nothing to shovel, and farms and colonists never notice. Paths and paved streets
+stay clear.
+
+While the Winter Festival is on (1 December to 6 January) it is white all the time. Otherwise the snow comes in patches
+over the first two days of the in-game winter and melts the same way over the last two. Biomes without rain or snow stay
+as they are.
+
+Each player chooses with `winterGround` in `colony_seasons-client.toml`: `auto` (the default), `full`, `light` (the
+natural ground only) or `off`. `auto` means `full`, or `off` when Serene Seasons is installed, because that mod lays real
+snow. The look goes by simple rules, so a street of plain stone or gravel two blocks deep, an open wooden deck or an
+outside staircase can turn white too, and Distant Horizons' far landscape stays green.
 
 ## Clothes
 
