@@ -678,12 +678,12 @@ public class CsFullCycle {
         return hut == null ? 0 : hut.stock(Items.FIREWORK_ROCKET);
     }
 
-    /** {lit, unlit} lights the ledger lists for the colony, read from the world. */
+    /** {lit, unlit} lights the ledger lists for the colony, read from the world; the Decorator's lantern posts light by the clock (SN2), not with the tree, and are left out. */
     int[] lights() {
         final int[] n = new int[2];
         for (final Map.Entry<BlockPos, DecorLedger.Entry> e : ledger.entries(colonyId).entrySet()) {
             final BlockState now = level.getBlockState(e.getKey());
-            if (TreeLighting.isLight(now)) {
+            if (TreeLighting.isLight(now) && !me.lovkar.seasons.decor.StreetLamps.isStreetPost(ledger, e.getKey(), now)) {
                 n[now.getValue(Lights.LIT) ? 0 : 1]++;
             }
         }
