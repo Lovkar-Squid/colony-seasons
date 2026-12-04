@@ -36,8 +36,9 @@ import java.util.List;
  * blackstone post two blocks tall wound with a garland, its crook at the top reaching out along {@code facing} with a
  * lantern hanging from it. Two halves ({@code half}, the way the large star and doors do it); {@code lit} on either half
  * is copied to the other: the lantern shines when lit, and so do the small bulbs in the garland round the lower half. A
- * player's post comes on lit; the Decorator puts his up unlit, and the tree's lighting (or a hand) switches it on. Only
- * the lower half drops the item. Not "solid" ({@code forceSolidOff}): a dirt path under it stays a dirt path.
+ * player's post comes on lit and stays fully manual; the Decorator's posts (on the wand's marks) light themselves from
+ * dusk to dawn and go out by day ({@link me.lovkar.seasons.decor.StreetLamps}), whether the festival tree is lit or not;
+ * a hand switches one until the next dusk or dawn. Only the lower half drops the item. Not "solid" ({@code forceSolidOff}): a dirt path under it stays a dirt path.
  */
 public class LanternPostBlock extends Block {
     public static final MapCodec<LanternPostBlock> CODEC = simpleCodec(LanternPostBlock::new);

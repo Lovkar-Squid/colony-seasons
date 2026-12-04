@@ -38,6 +38,7 @@ if [ -f "$jar" ]; then
   step "no Trade Post reference" python -I tools/check_nodeps.py
   step "market arithmetic" "$JDK_BIN/java.exe" -Xshare:off -cp "$jar" tools/unit/MarketMathTest.java
   step "snow coverage" "$JDK_BIN/java.exe" -Xshare:off -cp "$jar" tools/unit/SnowCoverageTest.java
+  step "lamp clock" "$JDK_BIN/java.exe" -Xshare:off -cp "$jar" tools/unit/LampClockTest.java
   step "snow models" bash tools/snowmodels.sh
 else
   echo "== jar reads sequentially"

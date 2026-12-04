@@ -221,9 +221,12 @@ final class StreetLegs {
                     "open " + open + ", lights " + (lights == null ? 0 : lights.entries().size()));
         }
         if (m == 12 && dom == 5) {
-            // the tree was lit this morning (the base check): the posts' lanterns and the street lights are lit with it
+            // the tree was lit this morning (the base check): the street lights are lit with it, the posts' lanterns are not
+            // (SN2: a Decorator's post lights by the clock, dusk to dawn, whether the tree is lit or not)
             int lit = 0;
             int unlit = 0;
+            int postsLit = 0;
+            int postsUnlit = 0;
             for (final DecorLedger.GroupView g : p.ledger.groups(p.colonyId)) {
                 if (g.owner().kind() != DecorLedger.Kind.STREET && g.owner().kind() != DecorLedger.Kind.LIGHTS) {
                     continue;
@@ -231,15 +234,25 @@ final class StreetLegs {
                 for (final BlockPos pos : g.entries().keySet()) {
                     final BlockState now = p.level.getBlockState(pos);
                     if (now.hasProperty(Lights.LIT)) {
+                        final boolean post = now.getBlock() instanceof me.lovkar.seasons.block.LanternPostBlock;
                         if (now.getValue(Lights.LIT)) {
-                            lit++;
+                            if (post) {
+                                postsLit++;
+                            } else {
+                                lit++;
+                            }
+                        } else if (post) {
+                            postsUnlit++;
                         } else {
                             unlit++;
                         }
                     }
                 }
             }
-            p.check(key + ": the posts and the street lights came on with the tree's lighting", lit > 0 && unlit == 0, lit + " lit, " + unlit + " unlit");
+            final boolean night = me.lovkar.seasons.decor.LampClock.night(p.timeOfDay());
+            p.check(key + ": the street lights came on with the tree's lighting", lit > 0 && unlit == 0, lit + " lit, " + unlit + " unlit");
+            p.check(key + ": the posts are lit by the clock, not by the tree (" + (night ? "night" : "day") + " at " + p.timeOfDay() + ")",
+                    postsLit + postsUnlit > 0 && (night ? postsUnlit == 0 : postsLit == 0), postsLit + " lit, " + postsUnlit + " unlit");
             // a player breaks snowman A
             final int before = size(sa);
             p.level.destroyBlock(sa, true, p.p1);

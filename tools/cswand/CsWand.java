@@ -29,10 +29,14 @@ import me.lovkar.seasons.decor.DecorPhase;
 import me.lovkar.seasons.decor.DecorPlacer;
 import me.lovkar.seasons.decor.DecorWork;
 import me.lovkar.seasons.decor.DoorFinder;
+import me.lovkar.seasons.decor.LampClock;
+import me.lovkar.seasons.decor.StreetLamps;
 import me.lovkar.seasons.decor.StreetLights;
 import me.lovkar.seasons.decor.StreetMarks;
 import me.lovkar.seasons.decor.StreetPieces;
 import me.lovkar.seasons.decor.StreetWork;
+import me.lovkar.seasons.festival.FestivalData;
+import me.lovkar.seasons.festival.TreeLighting;
 import me.lovkar.seasons.item.DecoratorWandItem;
 import me.lovkar.seasons.item.WandSync;
 import me.lovkar.seasons.network.StreetMarksPayload;
@@ -53,9 +57,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -68,6 +75,8 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -90,6 +99,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Headless check of the Decorator's wand (0.2.0, chunk Q11) on a real colony: a town hall, the Decorator's Workshop, a
@@ -102,14 +112,18 @@ import java.util.UUID;
  *       slot of the day's budget for all marks, a body in a snowman's cell and in a post's upper half; the ledger's file
  *       with marks and an unknown mark type; a dirt path under a snowman and a post after a neighbour update; a sweep that
  *       removes nothing; tending; a season change that swaps only the planter; a mark removed mid-window; decor list and
- *       decor remove; a colonist in a mark's cell moved out and the mark up the same visit (Q7, H28); the Decorator's own AI decorating and taking down after the window; the sweep with no Decorator;
+ *       the Decorator's lantern posts lighting by the clock (SN2: unlit by day and not lit by the tree's lighting, lit at
+ *       dusk, a hand's switch kept until the next dusk or dawn, out at dawn, {@code /time set}, one put up at night lit at once, a
+ *       player's own post manual, the take-down of a lit and an unlit post, the Nether and the End fixed); decor remove;
+ *       a colonist in a mark's cell moved out and the mark up the same visit (Q7, H28); the Decorator's own AI decorating and taking down after the window; the sweep with no Decorator;
  *       no street lights although fences stand beside the path;</li>
  *   <li>{@code lights} (rigconfig-lights: {@code decorator.streetLights = true}): only thin {@code street_lights} on the
  *       fences and the wall beside the path (every third post), none on a fence away from paths, on a column of four or
  *       in a building's box; a state with collision refused for the lights' owner; the lights kind off; the switch off
  *       and the sweep; taken down after the window;</li>
  *   <li>{@code restart-save} then {@code restart-load} (tools/restart.sh): marks and their pieces before, the same marks
- *       and entries after, no cell placed twice, then the take-down.</li>
+ *       and entries after, no cell placed twice, then the take-down; the world is saved at night with the posts still
+ *       dark (the sweep held), and after the restart they light by themselves.</li>
  * </ul>
  * Prints "[cswand] CHECK ...: OK|FAIL" lines and "[cswand] RESULT cswand: PASS|FAIL", then halts. The words "error" and
  * "exception" stay out of the details.
@@ -342,6 +356,7 @@ public class CsWand {
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
         rules.getRule(GameRules.RULE_DOFIRETICK).set(false, server);
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, server);   // the clock moves only where a step moves it (the posts light by it)
         rules.getRule(GameRules.RULE_RANDOMTICKING).set(0, server);
         rules.getRule(GameRules.RULE_MOBGRIEFING).set(false, server);
         level.setWeatherParameters(24000 * 20, 0, false, false);
@@ -512,6 +527,7 @@ public class CsWand {
             void start() {
                 setDate(DECOR_DAY);
                 quietWorld();
+                level.setDayTime(MORNING);
                 buildColony();
                 if (colony == null) {
                     finish();
@@ -573,8 +589,8 @@ public class CsWand {
     }
 
     /**
-     * "" when every cell of the mark holds the piece the mark wants (unlit, facing as marked), listed exactly in the mark's
-     * own group, unpaid; else what differs.
+     * "" when every cell of the mark holds the piece the mark wants (unlit, a post lit by night; facing as marked), listed
+     * exactly in the mark's own group, unpaid; else what differs.
      */
     private String up(final StreetMarks.Mark m) {
         if (m == null) {
@@ -593,8 +609,10 @@ public class CsWand {
             if (e == null || e.state() != now || e.paid()) {
                 wrong.add(slot.pos().toShortString() + " listed " + (e == null ? "nothing" : e.state() + (e.paid() ? " paid" : "")));
             }
-            if (now.hasProperty(Lights.LIT) && now.getValue(Lights.LIT)) {
-                wrong.add(slot.pos().toShortString() + " lit");
+            // a Decorator's lantern post is lit by night and unlit by day (SN2); every other light is put up unlit
+            final boolean shouldBeLit = now.getBlock() instanceof LanternPostBlock && nightNow();
+            if (now.hasProperty(Lights.LIT) && now.getValue(Lights.LIT) != shouldBeLit) {
+                wrong.add(slot.pos().toShortString() + (shouldBeLit ? " unlit" : " lit"));
             }
         }
         if (g != null && g.entries().size() != slots.size()) {
@@ -1146,6 +1164,7 @@ public class CsWand {
             checkEq("the garland back up", up(garlandMark()), "");
             invariant("after removing a mark");
         });
+        planLamps();
         now("window: decor remove takes the pieces down and keeps the marks", () -> {
             final int marks = ledger.marks(colonyId).size();
             final List<String> said = command("colonyseasons decor remove " + colonyId);
@@ -1189,6 +1208,241 @@ public class CsWand {
             check("H28: the mark is down again and the colonist gone", down(m) && streetEntries() == 0
                     && colony.getCitizenManager().getCivilian(c.getId()) == null, "down " + down(m) + ", " + streetEntries() + " street entries, colonist "
                     + (colony.getCitizenManager().getCivilian(c.getId()) == null ? "gone" : "still listed"));
+        });
+    }
+
+    // ================================================================ the lantern posts light themselves (SN2)
+
+    /** The posts' lower halves: marks 1 to 3 of the street; after a restart (no street built) the post marks the ledger holds. */
+    private List<BlockPos> postsAll() {
+        if (p1 != null) {
+            return List.of(p1, p2, p3);
+        }
+        final List<BlockPos> found = new ArrayList<>();
+        for (final StreetMarks.Mark m : ledger.marks(colonyId)) {
+            if (m.type() == StreetMarks.Type.POST) {
+                found.add(m.pos());
+            }
+        }
+        return found;
+    }
+
+    /** A post of the Decorator in words: lit, unlit, mixed (halves differ) or missing; "!ledger" when the ledger does not equal the world. */
+    private String postState(final BlockPos post) {
+        final BlockState lo = level.getBlockState(post);
+        final BlockState hi = level.getBlockState(post.above());
+        if (!(lo.getBlock() instanceof LanternPostBlock) || !(hi.getBlock() instanceof LanternPostBlock)) {
+            return "missing";
+        }
+        final boolean a = lo.getValue(Lights.LIT);
+        final boolean b = hi.getValue(Lights.LIT);
+        final DecorLedger.Located l1 = ledger.at(post);
+        final DecorLedger.Located l2 = ledger.at(post.above());
+        final boolean followed = l1 != null && l2 != null && l1.entry().state() == lo && l2.entry().state() == hi;
+        return (a != b ? "mixed" : a ? "lit" : "unlit") + (followed ? "" : "!ledger");
+    }
+
+    private String postsState() {
+        final List<String> all = new ArrayList<>();
+        for (final BlockPos post : postsAll()) {
+            all.add(postState(post));
+        }
+        return all.toString();
+    }
+
+    /** The state of the three posts, all alike (the street's three marks; the same three after a restart). */
+    private static String all(final String state) {
+        return List.of(state, state, state).toString();
+    }
+
+    private void setClock(final long clock) {
+        level.setDayTime(Math.floorDiv(level.getDayTime(), 24000L) * 24000L + clock);
+    }
+
+    /** True when the posts belong lit now by the probe's own reading of the clock (the constants are the mod's pair). */
+    private boolean nightNow() {
+        final long clock = Math.floorMod(level.getDayTime(), 24000L);
+        return clock >= LampClock.LIT_FROM_TICK && clock < LampClock.LIT_UNTIL_TICK;
+    }
+
+    /** Runs {@code action} and waits (up to 200 ticks) until {@code state} says {@code want}. */
+    private void becomes(final String name, final Runnable action, final Supplier<String> state, final String want) {
+        step(new Step(name, 200, true) {
+            @Override
+            void start() {
+                action.run();
+            }
+
+            @Override
+            boolean tick() {
+                return state.get().equals(want);
+            }
+
+            @Override
+            void end(final boolean done) {
+                check(name, done, "wanted " + want + ", got " + state.get() + " after " + t + " ticks");
+            }
+        });
+    }
+
+    /** Runs {@code action}, lets two looks of the sweep pass, and checks {@code state} still says {@code want}. */
+    private void stays(final String name, final Runnable action, final Supplier<String> state, final String want) {
+        step(new Step(name, 3 * StreetLamps.INTERVAL, true) {
+            @Override
+            void start() {
+                action.run();
+            }
+
+            @Override
+            boolean tick() {
+                return t >= 2 * StreetLamps.INTERVAL + 5;
+            }
+
+            @Override
+            void end(final boolean done) {
+                checkEq(name, state.get(), want);
+            }
+        });
+    }
+
+    private void handSwitch(final BlockPos post) {
+        final BlockState state = level.getBlockState(post);
+        final InteractionResult result = state.useWithoutItem(level, owner, new BlockHitResult(Vec3.atCenterOf(post), Direction.NORTH, post, false));
+        check("a hand on the post at " + post.toShortString() + " switched it", result.consumesAction(), String.valueOf(result));
+    }
+
+    private BlockPos ownPost;
+
+    private String ownState() {
+        final BlockState lo = level.getBlockState(ownPost);
+        final BlockState hi = level.getBlockState(ownPost.above());
+        if (!(lo.getBlock() instanceof LanternPostBlock) || !(hi.getBlock() instanceof LanternPostBlock)) {
+            return "missing";
+        }
+        final boolean a = lo.getValue(Lights.LIT);
+        return a != hi.getValue(Lights.LIT) ? "mixed" : a ? "lit" : "unlit";
+    }
+
+    private void planLamps() {
+        now("lamps: by day the posts stand unlit, and the tree's lighting does not switch them", () -> {
+            setClock(LampClock.LIT_FROM_TICK - 6000);
+            checkEq("noon: the Decorator's posts are unlit, both halves, the ledger equal to the world", postsState(), all("unlit"));
+            final int lights = TreeLighting.light(level, colony, TreeLighting.BY_PLAYER, owner);
+            note("the tree's lighting switched {} blocks", lights);
+            checkEq("the tree was lit and the posts are still unlit (they light by the clock)", postsState(), all("unlit"));
+            FestivalData.of(level).resetTree(colonyId);
+            check("the light level of an unlit post is 0", level.getBlockState(p1).getLightEmission() == 0 && level.getBlockState(p1.above()).getLightEmission() == 0, "");
+        });
+        stays("lamps: the tick before dusk they are still unlit", () -> setClock(LampClock.LIT_FROM_TICK - 5), this::postsState, all("unlit"));
+        becomes("lamps: at dusk they come on, both halves, the ledger following", () -> setClock(LampClock.LIT_FROM_TICK + 5), this::postsState, all("lit"));
+        now("lamps: lit, the lantern shines from the upper half and the bulbs from the lower, nothing else was touched", () -> {
+            check("the light levels", level.getBlockState(p1.above()).getLightEmission() == Lights.LANTERN_POST
+                    && level.getBlockState(p1).getLightEmission() == Lights.LANTERN_POST_BULBS, "");
+            checkEq("the snowman and the planter hold no lit property switched", level.getBlockState(sa).hasProperty(Lights.LIT), false);
+            invariant("the posts lit at dusk");
+        });
+        stays("lamps: a hand switches a post off at night and it stays off", () -> handSwitch(p1), this::postsState,
+                List.of("unlit", "lit", "lit").toString());
+        stays("lamps: the tick before dawn the others are still lit and the hand's post still off", () -> setClock(LampClock.LIT_UNTIL_TICK - 5), this::postsState,
+                List.of("unlit", "lit", "lit").toString());
+        becomes("lamps: at dawn they all go out", () -> setClock(LampClock.LIT_UNTIL_TICK + 5), this::postsState, all("unlit"));
+        stays("lamps: a hand switches a post on by day and it stays on", () -> handSwitch(p3), this::postsState,
+                List.of("unlit", "unlit", "lit").toString());
+        becomes("lamps: the next dusk sets the post the hand had switched off again", () -> setClock(LampClock.LIT_FROM_TICK + 5), this::postsState, all("lit"));
+        becomes("lamps: /time set day puts them out", () -> command("time set " + (LampClock.LIT_FROM_TICK - 6000)), this::postsState, all("unlit"));
+        becomes("lamps: /time set 14000 lights them", () -> command("time set 14000"), this::postsState, all("lit"));
+        now("lamps: a post put up at night comes on lit the moment it stands", () -> {
+            check("it is night", nightNow(), String.valueOf(level.getDayTime()));
+            final DecorPlacer.Removed removed = DecorPlacer.remove(level, ledger, colonyId, street(p3), DecorPlacer.Stock.FREE);
+            check("a lit post taken down: both halves air, its group gone", removed.removed() == 2 && down(new StreetMarks.Mark(p3, StreetMarks.Type.POST, Direction.NORTH, null)),
+                    removed.removed() + " removed, " + level.getBlockState(p3) + " / " + level.getBlockState(p3.above()));
+            final int placed = StreetWork.visit(level, colonyId, StreetWork.target(level, mark(p3), null), day(), ledger, false).placed();
+            checkEq("a visit at night put post 3 up whole", placed >= 2, true);
+            checkEq("the same tick, before any look of the sweep: lit, listed as it stands", postState(p3), "lit");
+            checkEq("and the whole mark is as the Decorator puts it (lit by night)", up(mark(p3)), "");
+        });
+        now("lamps: a player's own post is fully manual", () -> {
+            setClock(LampClock.LIT_FROM_TICK - 6000);
+            ownPost = at(-20, 1, -13);
+            level.setBlock(ownPost, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            final ItemStack stack = new ItemStack(SeasonsBlocks.LANTERN_POST_ITEM.get());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            final Vec3 hit = Vec3.atCenterOf(ownPost.below()).relative(Direction.UP, 0.5);
+            final InteractionResult r = stack.useOn(new UseOnContext(owner, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, ownPost.below(), false)));
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            check("a player placed a lantern post by hand at noon", r.consumesAction() && ownState().equals("lit"), r + " " + ownState());
+            check("it is no entry of the ledger", ledger.at(ownPost) == null && ledger.at(ownPost.above()) == null, "");
+        });
+        becomes("lamps: the posts of the marks are unlit at noon", () -> {
+        }, this::postsState, all("unlit"));
+        stays("lamps: a player's post stays lit by day, as he placed it", () -> {
+        }, this::ownState, "lit");
+        stays("lamps: and at dusk the Decorator's posts light, the player's stays lit", () -> setClock(LampClock.LIT_FROM_TICK + 5), () -> postsState() + ownState(),
+                all("lit") + "lit");
+        stays("lamps: a player's post switched off by hand stays off through the dawn that follows", () -> {
+            handSwitch(ownPost);
+            setClock(LampClock.LIT_UNTIL_TICK + 5);
+        }, () -> postsState() + ownState(), all("unlit") + "unlit");
+        stays("lamps: the next dusk leaves it off, and the Decorator's posts are lit", () -> setClock(LampClock.LIT_FROM_TICK + 5), () -> postsState() + ownState(),
+                all("lit") + "unlit");
+        now("lamps: take-down of an unlit post and of a lit one, the player's post cleared", () -> {
+            level.destroyBlock(ownPost, false, owner);
+            // lit, at night: post 2 comes down by the exact-state rule
+            check("night, the posts are lit", postsState().equals(all("lit")), postsState());
+            final DecorPlacer.Removed lit = DecorPlacer.remove(level, ledger, colonyId, street(p2), DecorPlacer.Stock.FREE);
+            check("a lit post: both halves taken down, nothing left listed", lit.removed() == 2 && level.getBlockState(p2).isAir() && level.getBlockState(p2.above()).isAir()
+                    && ledger.at(p2) == null && ledger.at(p2.above()) == null && ledger.group(colonyId, street(p2)) == null,
+                    lit.removed() + " removed, " + level.getBlockState(p2) + " / " + level.getBlockState(p2.above()));
+        });
+        becomes("lamps: by day the two posts left are unlit", () -> setClock(LampClock.LIT_UNTIL_TICK + 5),
+                () -> List.of(postState(p1), postState(p3)).toString(), List.of("unlit", "unlit").toString());
+        now("lamps: an unlit post taken down, then every mark up again", () -> {
+            final DecorPlacer.Removed unlit = DecorPlacer.remove(level, ledger, colonyId, street(p1), DecorPlacer.Stock.FREE);
+            check("an unlit post: both halves taken down, nothing left listed", unlit.removed() == 2 && level.getBlockState(p1).isAir() && level.getBlockState(p1.above()).isAir()
+                    && ledger.at(p1) == null && ledger.group(colonyId, street(p1)) == null, unlit.removed() + " removed");
+            // the dimensions with a fixed time never flicker: the Nether is always night, the End always day, whatever the Overworld's clock says
+            final ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+            final ServerLevel end = server.getLevel(net.minecraft.world.level.Level.END);
+            if (nether != null && end != null) {
+                final boolean[] first = {StreetLamps.night(nether), StreetLamps.night(end)};
+                setClock(LampClock.LIT_FROM_TICK + 5);
+                final boolean[] second = {StreetLamps.night(nether), StreetLamps.night(end)};
+                check("the Nether is night and the End day at any hour of the Overworld", first[0] && !first[1] && second[0] && !second[1],
+                        "by day " + first[0] + "/" + first[1] + ", at dusk " + second[0] + "/" + second[1]);
+            } else {
+                note("no Nether or End level here: the fixed-time dimensions are not looked at");
+            }
+            setClock(LampClock.LIT_FROM_TICK + 5);
+            for (final StreetMarks.Mark m : ledger.marks(colonyId)) {
+                StreetWork.visit(level, colonyId, StreetWork.target(level, m, null), day(), ledger, false);
+            }
+            checkEq("post 1 put up again at night: lit the same tick", postState(p1), "lit");
+            checkEq("post 2 put up again at night: lit the same tick", postState(p2), "lit");
+            checkEq("post 3 stood unlit through the dawn: not yet", postState(p3), "unlit");
+        });
+        becomes("lamps: and the look of the sweep lights the one that stood", () -> {
+        }, this::postsState, all("lit"));
+        now("lamps: posts whose marks are gone (a deleted colony's, until the window ends) still follow the clock", () -> {
+            final List<StreetMarks.Mark> marks = ledger.marks(colonyId);
+            ledger.clearMarks(colonyId);
+            setClock(LampClock.LIT_UNTIL_TICK + 5);
+            StreetLamps.sweep(level);
+            final String byDay = postsState();
+            setClock(LampClock.LIT_FROM_TICK + 5);
+            StreetLamps.sweep(level);
+            final String byNight = postsState();
+            for (final StreetMarks.Mark m : marks) {
+                ledger.addMark(colonyId, m);
+            }
+            checkEq("no mark: out at dawn", byDay, all("unlit"));
+            checkEq("no mark: lit at dusk", byNight, all("lit"));
+            checkEq("the marks are back as they were", ledger.marks(colonyId), marks);
+        });
+        now("lamps: every mark is up again, the ledger equals the world", () -> {
+            for (final StreetMarks.Mark m : ledger.marks(colonyId)) {
+                checkEq("up: " + StreetMarks.describe(m), up(m), "");
+            }
+            invariant("the posts up again");
         });
     }
 
@@ -1587,7 +1841,13 @@ public class CsWand {
             @Override
             void end(final boolean done) {
                 check("the ledger file on disk has every mark and entry before any autosave", done, detail);
+                // the restart is at night and the posts were saved dark: the clock moves on with no look of the sweep in between (SN2)
+                checkEq("before: the posts are unlit by day", postsState(), all("unlit"));
+                StreetLamps.hold(true);
+                setClock(LampClock.LIT_FROM_TICK + 1000);
                 final CompoundTag facts = new CompoundTag();
+                facts.putString("posts", postsState());
+                facts.putBoolean("night", nightNow());
                 final ListTag marks = new ListTag();
                 for (final StreetMarks.Mark m : ledger.marks(colonyId)) {
                     final CompoundTag one = new CompoundTag();
@@ -1641,6 +1901,32 @@ public class CsWand {
                 colony.getPackageManager().addCloseSubscriber(owner);
             }
         });
+        step(new Step("restart-load: the posts saved dark at night light themselves after the restart (SN2)", 600, true) {
+            @Override
+            void start() {
+                final CompoundTag facts;
+                try {
+                    facts = NbtIo.readCompressed(server.getWorldPath(LevelResource.ROOT).resolve(RESTART_FILE), NbtAccounter.unlimitedHeap());
+                } catch (final java.io.IOException unreadable) {
+                    check("the saved facts read back (posts)", false, "");
+                    return;
+                }
+                check("the world was saved at night with every post unlit", facts.getBoolean("night") && facts.getString("posts").equals(all("unlit")),
+                        facts.getBoolean("night") + " " + facts.getString("posts"));
+                check("and it is night now", nightNow(), String.valueOf(level.getDayTime()));
+            }
+
+            @Override
+            boolean tick() {
+                return postsState().equals(all("lit"));
+            }
+
+            @Override
+            void end(final boolean done) {
+                check("the first looks after the restart lit every post, both halves, the ledger equal to the world", done, postsState() + " after " + t + " ticks");
+                invariant("the posts lit after the restart");
+            }
+        });
         step(new Step("restart-load: the same marks and pieces, nothing twice, then the take-down", 40, true) {
             @Override
             boolean tick() {
@@ -1665,7 +1951,9 @@ public class CsWand {
                     savedMarks.add(((CompoundTag) t).getString("mark"));
                 }
                 checkEq("the marks after the restart", marks, savedMarks);
-                checkEq("the entries after the restart", String.valueOf(new TreeMap<>(ledger.entries(colonyId))), facts.getString("entries"));
+                // the posts were saved unlit and are lit by now: the clock lit them, nothing else differs
+                checkEq("the entries after the restart (the posts' light apart)", String.valueOf(new TreeMap<>(ledger.entries(colonyId))).replace("lit=true", "lit=false"),
+                        facts.getString("entries").replace("lit=true", "lit=false"));
                 invariant("after the restart");
                 check("the window is open after the restart", DecorPhase.windowOpen(CalendarManager.current()), "");
                 final Map<BlockPos, DecorLedger.Entry> before = new LinkedHashMap<>(ledger.entries(colonyId));

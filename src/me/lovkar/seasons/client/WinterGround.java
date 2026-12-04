@@ -247,13 +247,21 @@ public final class WinterGround {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 final int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                sections.add(SectionPos.blockToSectionCoord(top));
+                addSection(level, sections, top);
                 // a fence or a post on top: the ground it stands on is a few blocks lower
                 if (SnowRules.fallsPast(chunk.getBlockState(cursor.set(x, top, z)))) {
-                    sections.add(SectionPos.blockToSectionCoord(top - SnowRules.LOOK_UP));
+                    addSection(level, sections, top - SnowRules.LOOK_UP);
                 }
             }
         }
         return sections.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /** Adds the section holding height {@code y} when the level has one there (an empty column's height is the level's floor, a full one's its ceiling). */
+    private static void addSection(final ClientLevel level, final Set<Integer> sections, final int y) {
+        final int section = SectionPos.blockToSectionCoord(y);
+        if (section >= level.getMinSection() && section < level.getMaxSection()) {
+            sections.add(section);
+        }
     }
 }

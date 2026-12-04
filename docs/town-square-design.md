@@ -573,7 +573,7 @@ the 0.2.0 picture round.
   owner's answer for player-chosen places) and are not solid. A mark is refused inside any building's box, the Town
   Square's included, and within 5 blocks of the festival marker (the tree).
 - The planter stands only in the festival windows, as the other street pieces; its block follows the in-game season (the
-  Town Square's touches). The lantern posts and the street lights come on with the tree's lighting, or by hand.
+  Town Square's touches). The street lights come on with the tree's lighting, or by hand. The lantern posts do not wait for the tree (0.3.0, SN2): they are lit from dusk to dawn by the clock, `decor/StreetLamps`, and a hand's switch lasts until the next dusk or dawn.
 - Tending, once a game day, serves the marks finished on an earlier day; a mark that is not done goes up only on a
   decorating visit, inside the day's budget. A tending visit notes the day also when it was turned away (the ground under
   a snowman gone, the Workshop's lights kind off), so the same group is not offered again on every call that day.

@@ -1,10 +1,11 @@
 # Colony Seasons 0.3.0-beta.1
 
-Snow in winter, without the snow. For NeoForge 1.21.1 with MineColonies 1.1.1420 or newer in the 1.1 line, Structurize
+Snow in winter, without the snow, and lantern posts that light themselves at dusk. For NeoForge 1.21.1 with MineColonies 1.1.1420 or newer in the 1.1 line, Structurize
 and Domum Ornamentum. Serene Seasons and Trade Post for MineColonies are optional. Install it on the server and on every
 client.
 
-Worlds of 0.1.0 and 0.2.0 load unchanged. Nothing is saved for this version's feature, and the server has no part in it.
+Worlds of 0.1.0 and 0.2.0 load unchanged, and this version saves nothing new. The snow is drawn by each client; the
+lantern posts are switched by the server.
 
 ## New
 
@@ -20,6 +21,11 @@ Worlds of 0.1.0 and 0.2.0 load unchanged. Nothing is saved for this version's fe
   natural ground only) or `off`. `auto` is `full`, and `off` when Serene Seasons is installed, because that mod lays real
   snow in winter.
 - Modpacks can add blocks with block tags (`colony_seasons:winter_ground/...`, listed in the README).
+- The Decorator's lantern posts light themselves. A post he puts up on a marked spot is lit from dusk to dawn and out by
+  day, whether the festival tree is lit or not; one put up at night comes on lit. The tree's lighting no longer switches
+  them. A hand on a post still switches it until the next dusk or dawn, and a post a player placed himself stays fully
+  manual. The fairy lights and the other street pieces are as before.
+- A hand-edited `winterGround = "Full"` in the client config is read as `full` instead of being reset.
 
 ## Known limits
 
