@@ -51,3 +51,50 @@ like Structurize's tag tool to mark where decorations may go around town. Propos
 
 For 0.1.0 (chunk S10e, after S10d): the Decorator takes decorations first from his own storage (last year's, taken down), then finished decorations the colony already has in its warehouse, and only for the rest orders the kit ingredients and makes them. The Workshop gets a visible storage room for them (an attic from level 3, a cellar or corner at levels 1 and 2) with MineColonies racks and crates of decorations; taken-down decorations go there for next year. The exterior look A stays as picked.
 The owner added (20 Nov 2026): the storage can be upgraded like the MineColonies Warehouse: more racks with each hut level, and an "Upgrade storage" button in the hut window with the same price and steps as the Warehouse's storage upgrade (read them from MineColonies' code).
+
+## Snowed-over ground in winter, without real snow (owner, 4 Dec 2026)
+
+In winter the ground looks as if it has snowed: grass, dirt, paths and leaves (perhaps roofs) are drawn white. It is
+a look only, on the client. The world does not change: no snow layers, no block updates, nothing to shovel, nothing
+melts, farms and colonists are unaffected, and at the end of winter it is simply gone.
+
+How it can be built (checked 4 Dec 2026, nothing built yet):
+- Client only. The season already reaches every client in `SeasonStatePayload` (season, day of year, year length),
+  on servers and with the Serene Seasons bridge too, so the protocol needs nothing new.
+- Wrap the baked models of the chosen blocks in `ModelEvent.ModifyBakingResult`. The blocks come from a block tag, so
+  packs can add their own. The wrapper decides per position in `getModelData(level, pos, state, data)`: open sky above
+  (sky light 15 in the cell above, and nothing in that cell that would cover the ground). In `getQuads` it draws the
+  up-facing quads with the game's own `block/snow` texture and without the biome tint; a grass block also takes its
+  vanilla snowy side. Working on the up-facing quads keeps it generic: full blocks, paths, slabs and stairs alike.
+- The pack's renderer is Sodium for NeoForge 0.8.13 with Iris 1.8.14. Sodium's `NeoForgeModelAccess` calls NeoForge's
+  `getModelData`, `getRenderTypes` and `getQuads(state, side, random, modelData, renderType)`, so a wrapped model is
+  meshed there as in the vanilla renderer. This was read from the jar; it has not been seen running. The result is
+  ordinary chunk geometry with a vanilla texture, so shader packs light it like any block. How Complementary treats a
+  path or a leaf block with a white top needs a look in the game.
+- Coming and going: a coverage share that grows over the first days of winter and shrinks over the last ones, with a
+  hash per position so it arrives in patches. When the share changes (the packet of a new day), the loaded sections
+  are re-meshed a few at a time, never all at once.
+- A client setting `winterGround = off | light | full` in the client config.
+
+To settle in the build:
+- A plain tint (pale grass and leaf colours) is the cheap fallback, but dirt and paths stay brown and vanilla grass
+  turns grey, not white.
+- Roofs: MineColonies styles mostly use Domum Ornamentum shingles, which have dynamic models of their own. Check that
+  the wrapper can sit on them before white roofs are promised.
+- Biomes without rain or snow (desert, savanna, badlands) should stay bare, which needs the biome on the meshing
+  thread.
+- Sky light passes through glass, so a glass roof would get snow under it: use the height map or look upwards.
+- Plants on the ground (short grass, flowers) stand in the cell above: the ground under them still turns white, and
+  the plants keep their colour or get a pale tint.
+- Blocks that are white already, real snow, water, farmland and crops, carpets and our decorations stay as they are.
+- With Serene Seasons installed, that mod places real snow in winter: this look defaults to off there.
+- It must read as the game's snow, so it sits well next to real snow layers.
+
+Owner's choices (4 Dec 2026) [B]:
+- Look: the white layer with the game's snow texture, not the tint.
+- Surfaces: natural ground under the open sky (grass, dirt, sand, gravel, stone), tree leaves, and house roofs.
+  Paths and paved streets in the colony stay clear, as if the colonists had shovelled them.
+- When: all the time while the Winter Festival is active, whatever the in-game season. Outside the festival only in
+  the in-game winter: it arrives in patches over two in-game days and melts the same way at the end of winter.
+- Roofs are wanted, so the Domum Ornamentum check comes early. If its models cannot be wrapped, tell the owner before
+  spending on a workaround.
