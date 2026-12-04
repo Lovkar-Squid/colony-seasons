@@ -2,7 +2,8 @@
 
 ## 0.3.0 - unreleased - the snowed-over ground
 
-One feature (the last section of `docs/IDEAS.md`): in winter the world looks as if it has snowed, on the client only.
+Two features: in winter the world looks as if it has snowed, on the client only (the last section of `docs/IDEAS.md`),
+and the Decorator's lantern posts light themselves from dusk to dawn.
 
 ### Build notes
 

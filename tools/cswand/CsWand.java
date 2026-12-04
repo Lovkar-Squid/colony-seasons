@@ -1422,6 +1422,22 @@ public class CsWand {
         });
         becomes("lamps: and the look of the sweep lights the one that stood", () -> {
         }, this::postsState, all("lit"));
+        now("lamps: posts whose marks are gone (a deleted colony's, until the window ends) still follow the clock", () -> {
+            final List<StreetMarks.Mark> marks = ledger.marks(colonyId);
+            ledger.clearMarks(colonyId);
+            setClock(LampClock.LIT_UNTIL_TICK + 5);
+            StreetLamps.sweep(level);
+            final String byDay = postsState();
+            setClock(LampClock.LIT_FROM_TICK + 5);
+            StreetLamps.sweep(level);
+            final String byNight = postsState();
+            for (final StreetMarks.Mark m : marks) {
+                ledger.addMark(colonyId, m);
+            }
+            checkEq("no mark: out at dawn", byDay, all("unlit"));
+            checkEq("no mark: lit at dusk", byNight, all("lit"));
+            checkEq("the marks are back as they were", ledger.marks(colonyId), marks);
+        });
         now("lamps: every mark is up again, the ledger equals the world", () -> {
             for (final StreetMarks.Mark m : ledger.marks(colonyId)) {
                 checkEq("up: " + StreetMarks.describe(m), up(m), "");

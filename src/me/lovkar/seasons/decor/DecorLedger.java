@@ -397,6 +397,21 @@ public final class DecorLedger extends SavedData {
         return all;
     }
 
+    /** The first cells of the colony's street groups (Q11), a copy without the entries: what stands there, its mark gone or not. */
+    List<BlockPos> streetGroups(final int colony) {
+        final ColonyRecord record = colonies.get(colony);
+        if (record == null) {
+            return List.of();
+        }
+        final List<BlockPos> all = new ArrayList<>();
+        for (final Owner owner : record.groups.keySet()) {
+            if (owner.kind() == Kind.STREET) {
+                all.add(owner.pos());
+            }
+        }
+        return all;
+    }
+
     /** The colony ids with a record in this level. */
     public List<Integer> colonies() {
         return List.copyOf(colonies.keySet());

@@ -86,7 +86,8 @@ public final class StreetLamps {
 
     /**
      * One look at the posts of every colony of the level: each loaded post that has not had this phase applied is set to
-     * it (both halves), through the exact-state rule. Returns the blocks switched.
+     * it (both halves), through the exact-state rule. It goes by the groups in the ledger, not by the marks: the posts of
+     * a deleted colony stand until the window ends, when their marks are long gone. Returns the blocks switched.
      */
     public static int sweep(final ServerLevel level) {
         if (held) {
@@ -102,38 +103,34 @@ public final class StreetLamps {
         final Set<Long> seen = new HashSet<>();
         int switched = 0;
         for (final int colony : ledger.colonies()) {
-            for (final StreetMarks.Mark mark : ledger.marks(colony)) {
-                if (mark.type() != StreetMarks.Type.POST) {
-                    continue;
-                }
-                final long key = mark.pos().asLong();
+            for (final BlockPos post : ledger.streetGroups(colony)) {
+                final long key = post.asLong();
                 seen.add(key);
                 final Long was = applied.get(key);
                 if (was != null && was == phase) {
                     continue;
                 }
-                final DecorLedger.GroupView group = ledger.group(colony, DecorLedger.Owner.street(mark.pos()));
-                if (group == null || !level.hasChunkAt(mark.pos())) {
-                    continue;                         // not up, or its chunk is not loaded: looked at again when it is
+                if (!level.hasChunkAt(post)) {
+                    continue;                         // its chunk is not loaded: looked at again when it is
                 }
-                switched += set(level, ledger, group.entries().get(mark.pos()), mark.pos(), lit)
-                        + set(level, ledger, group.entries().get(mark.pos().above()), mark.pos().above(), lit);
+                switched += set(level, ledger, post, lit) + set(level, ledger, post.above(), lit);
                 applied.put(key, phase);
             }
         }
-        applied.keySet().retainAll(seen);             // a mark that is gone leaves nothing behind
+        applied.keySet().retainAll(seen);             // a post that is gone leaves nothing behind
         if (switched > 0) {
             ledger.flush(level);
         }
         return switched;
     }
 
-    /** Sets one listed half to {@code lit} through {@link DecorPlacer#switchLit} (the posts are the only blocks of ours that are not lights in any other way). */
-    private static int set(final ServerLevel level, final DecorLedger ledger, final DecorLedger.Entry entry, final BlockPos pos, final boolean lit) {
-        if (entry == null || !(entry.state().getBlock() instanceof LanternPostBlock)) {
+    /** Sets one half to {@code lit} through {@link DecorPlacer#switchLit}, when the ledger lists a street mark's lantern post there. */
+    private static int set(final ServerLevel level, final DecorLedger ledger, final BlockPos pos, final boolean lit) {
+        final DecorLedger.Located at = ledger.at(pos);
+        if (at == null || !isStreetPost(ledger, pos, at.entry().state())) {
             return 0;
         }
-        return DecorPlacer.switchLit(level, ledger, pos, entry.state(), lit) ? 1 : 0;
+        return DecorPlacer.switchLit(level, ledger, pos, at.entry().state(), lit) ? 1 : 0;
     }
 
     /** True when the entry at {@code pos} belongs to a street mark's group (a post the tree's lighting leaves alone). */
