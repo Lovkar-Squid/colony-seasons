@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,25 +33,45 @@ final class SnowQuads {
 
     /** True when the face points up at least this much, measured from its corners (a turned face's direction is rounded). */
     static boolean facesUp(final BakedQuad quad, final float least) {
-        return normal(quad.getVertices())[1] >= least;
+        final int[] v = quad.getVertices();
+        // most faces of a model look sideways or down, and the sign of this one part says so
+        final float y = (at(v, 2, 2) - at(v, 0, 2)) * (at(v, 3, 0) - at(v, 1, 0)) - (at(v, 2, 0) - at(v, 0, 0)) * (at(v, 3, 2) - at(v, 1, 2));
+        return y > 0.0F && normal(v)[1] >= least;
     }
 
     /**
-     * True when the sky sees at least a part of this upward face: some point of it has no other upward face of the same
-     * model above it. A shingle roof is a model of many layers, and its boards and beams must keep their own picture
-     * for whoever looks at them from inside.
+     * The upward faces the sky sees at least a part of: those with a point that has no other upward face of the same model
+     * above it. A shingle roof is a model of many layers, and its boards and beams must keep their own picture for whoever
+     * looks at them from inside.
      */
-    static boolean open(final BakedQuad quad, final List<BakedQuad> upward) {
+    static List<BakedQuad> open(final List<BakedQuad> upward) {
         if (upward.size() < 2) {
-            return true;
+            return upward;
         }
-        final int[] v = quad.getVertices();
+        final Plane[] planes = new Plane[upward.size()];
+        for (int i = 0; i < planes.length; i++) {
+            planes[i] = plane(upward.get(i));
+        }
+        final List<BakedQuad> out = new ArrayList<>(planes.length);
+        for (int i = 0; i < planes.length; i++) {
+            if (open(upward.get(i).getVertices(), i, planes)) {
+                out.add(upward.get(i));
+            }
+        }
+        return out;
+    }
+
+    private static boolean open(final int[] v, final int self, final Plane[] planes) {
         for (final float s : SAMPLES) {
             for (final float t : SAMPLES) {
                 final float x = between(v, 0, s, t);
-                final float y = between(v, 1, s, t);
                 final float z = between(v, 2, s, t);
-                if (!under(x, y, z, quad, upward)) {
+                final float above = between(v, 1, s, t) + 2 * CLOSE;
+                boolean under = false;
+                for (int i = 0; i < planes.length && !under; i++) {
+                    under = i != self && planes[i].heightAt(x, z) > above;
+                }
+                if (!under) {
                     return true;
                 }
             }
@@ -58,22 +79,20 @@ final class SnowQuads {
         return false;
     }
 
-    private static boolean under(final float x, final float y, final float z, final BakedQuad self, final List<BakedQuad> upward) {
-        for (final BakedQuad other : upward) {
-            if (other != self && heightAt(other.getVertices(), x, z) > y + 2 * CLOSE) {
-                return true;
-            }
+    /** Where an upward face lies, seen from above, and its height there. */
+    record Plane(float lowX, float highX, float lowZ, float highZ, float slopeX, float slopeZ, float base) {
+        /** The height at (x, z), or minus infinity when the face does not reach there. */
+        float heightAt(final float x, final float z) {
+            return x < lowX || x > highX || z < lowZ || z > highZ ? Float.NEGATIVE_INFINITY : base + slopeX * x + slopeZ * z;
         }
-        return false;
     }
 
-    /** The height of an upward face at (x, z), or minus infinity when it does not reach there. */
-    static float heightAt(final int[] v, final float x, final float z) {
-        if (x < low(v, 0) || x > high(v, 0) || z < low(v, 2) || z > high(v, 2)) {
-            return Float.NEGATIVE_INFINITY;
-        }
+    static Plane plane(final BakedQuad upward) {
+        final int[] v = upward.getVertices();
         final float[] n = normal(v);
-        return at(v, 0, 1) - (n[0] * (x - at(v, 0, 0)) + n[2] * (z - at(v, 0, 2))) / n[1];
+        final float slopeX = -n[0] / n[1];
+        final float slopeZ = -n[2] / n[1];
+        return new Plane(low(v, 0), high(v, 0), low(v, 2), high(v, 2), slopeX, slopeZ, at(v, 0, 1) - slopeX * at(v, 0, 0) - slopeZ * at(v, 0, 2));
     }
 
     /** The same face as snow: the sprite laid over the block grid, no biome tint, no colour of its own. */

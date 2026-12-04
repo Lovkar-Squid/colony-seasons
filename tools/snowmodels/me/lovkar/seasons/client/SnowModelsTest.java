@@ -234,7 +234,7 @@ public final class SnowModelsTest {
         float out = Float.NEGATIVE_INFINITY;
         for (final Drawn one : faces) {
             if (one.upward() && (!snow || one.snow())) {
-                out = Math.max(out, SnowQuads.heightAt(one.quad().getVertices(), x, z));
+                out = Math.max(out, SnowQuads.plane(one.quad()).heightAt(x, z));
             }
         }
         return out;

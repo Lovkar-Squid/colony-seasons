@@ -131,17 +131,16 @@ final class SnowedModel extends BakedModelWrapper<BakedModel> {
                 }
             }
         }
+        final List<BakedQuad> open = SnowQuads.open(upward);
         final List<BakedQuad> out = new ArrayList<>(here.size());
         for (final BakedQuad quad : here) {
-            if (!SnowQuads.facesUp(quad, snow.least()) || !SnowQuads.open(quad, upward)) {
+            if (!SnowQuads.facesUp(quad, snow.least()) || open.stream().noneMatch(snowed -> SnowQuads.samePlace(snowed, quad))) {
                 out.add(quad);
             }
         }
         if (renderType == snow.layer()) {
-            for (final BakedQuad quad : upward) {
-                if (SnowQuads.open(quad, upward)) {
-                    out.add(SnowQuads.snowed(quad, sprite));
-                }
+            for (final BakedQuad quad : open) {
+                out.add(SnowQuads.snowed(quad, sprite));
             }
         }
         return out;
@@ -161,9 +160,10 @@ final class SnowedModel extends BakedModelWrapper<BakedModel> {
         if (upward == null) {
             return quads;
         }
+        final List<BakedQuad> open = SnowQuads.open(upward);
         final List<BakedQuad> out = new ArrayList<>(quads.size());
         for (final BakedQuad quad : quads) {
-            out.add(upward.contains(quad) && SnowQuads.open(quad, upward) ? SnowQuads.snowed(quad, sprite) : quad);
+            out.add(open.contains(quad) ? SnowQuads.snowed(quad, sprite) : quad);
         }
         return out;
     }
