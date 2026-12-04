@@ -49,7 +49,7 @@ Owner decisions, all [B]:
 - [B] Default year length: 48 game days (12 a season, about 4 hours of play; the owner's choice). Config `calendar.yearLengthDays`, 4 to 960, a multiple of 4.
 - [A] `calendar.startSeason = auto` (default): a new world starts in the season of the real date (northern hemisphere), so a colony founded in December starts in winter. Other values: `spring`, `summer`, `autumn`, `winter`.
 - [B] Serene Seasons bridge, reflection only, no compile dependency: `sereneseasons.api.season.SeasonHelper.getSeasonState(Level)`, then `getSeason()`, `getDay()`, `getCycleDuration() / getDayDuration()`. Polled every 20 ticks (its change event is on GlitchCore's bus, which reflection cannot subscribe to cleanly). Any exception or a dimension that is not seasonal falls back to our calendar for good in that session, with one log line. Config `calendar.useSereneSeasons` (default true). Only Serene Seasons in 0.1.0.
-- What a season shows while effects are off: colonists' clothes (section 7), the season and day in the Decorator's hut window and in `/colonyseasons status`, one chat line to the colony's players when the season turns, a few seasonal greeting lines. No world change: no snow, no leaf colours, nothing placed. [A] Seasonal street decorations come with each later festival version.
+- What a season shows while effects are off: colonists' clothes (section 7), the season and day in the Decorator's hut window and in `/colonyseasons status`, one chat line to the colony's players when the season turns, a few seasonal greeting lines. No world change: no snow, no leaf colours, nothing placed (0.3.0 draws the ground snowed over on the client, docs/IDEAS.md). [A] Seasonal street decorations come with each later festival version.
 - [B] The server sends the state to clients (`SeasonStatePayload`: season, day of year, year length, active festival ids) at login and on every change. Clients never decide dates themselves, so every player sees the same thing and the force command works.
 
 ## 3. Decorations
@@ -219,7 +219,7 @@ Server (`colony_seasons-server.toml`, `ModConfigSpec` SERVER, getters that fall 
 | `events` | `gatherFromTick` (8500), `gatherUntilTick` (10500), `whoComes` (everyone_once_a_day), `midnightShow` (true), `giftsPerPlayerPerDay` (1) |
 | `effects` | `festivalHappiness` (false), `winterCropSlowdown` (false), `winterFoodNeed` (false), with their strengths |
 
-Client (`colony_seasons-client.toml`): `showClothes` (true). (`showParticles` was taken out in S10i, the owner's answer of 21 Nov 2026: the mod has no particles of its own.)
+Client (`colony_seasons-client.toml`): `showClothes` (true); `winterGround` (auto; also off, light, full; 0.3.0, SN1). (`showParticles` was taken out in S10i, the owner's answer of 21 Nov 2026: the mod has no particles of its own.)
 
 [B] A config probe proves every default against a hand-written list and that a changed file is read back, as Voyager's `configcheck` does.
 

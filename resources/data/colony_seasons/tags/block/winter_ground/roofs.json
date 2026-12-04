@@ -1,0 +1,28 @@
+{
+  "values": [
+    {
+      "id": "domum_ornamentum:shingle",
+      "required": false
+    },
+    {
+      "id": "domum_ornamentum:shingle_flat",
+      "required": false
+    },
+    {
+      "id": "domum_ornamentum:shingle_flat_lower",
+      "required": false
+    },
+    {
+      "id": "domum_ornamentum:shingle_steep",
+      "required": false
+    },
+    {
+      "id": "domum_ornamentum:shingle_steep_lower",
+      "required": false
+    },
+    {
+      "id": "domum_ornamentum:shingle_slab",
+      "required": false
+    }
+  ]
+}

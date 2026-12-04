@@ -40,13 +40,16 @@ flat world, MineColonies and its libraries loaded) and logs `[<probe>] CHECK <wh
 ```bash
 bash tools/probe.sh csboot                # the mod loads, every register is wired, the config spec is registered
 bash tools/probe.sh csconfig defaults     # every getter equals the hand-written defaults list; the client file it opens itself
-                                         # is written with exactly the hand-written client keys (showClothes)
+                                         # is written with exactly the hand-written client keys (showClothes, winterGround)
 bash tools/probe.sh csconfig seeded       # a config file with a non-default value for every key is read back; the client file
                                          # of 0.1.0-beta.1 (showParticles still in it) loads, keeps showClothes, loses the old key
 bash tools/probe.sh csclient              # the client config is registered, not loaded on a server, answers its defaults; the season packet clamps a bad id
                                          # Q5: the Town Square's pages and the Calendar page read back their empty packets through their views, and no
                                          # window class of the client package has been loaded (asked of the class loader, with a positive control);
-                                         # Q11: nor the wand's outline view (client/WandMarks), and the marks' packet reads back without it
+                                         # Q11: nor the wand's outline view (client/WandMarks), and the marks' packet reads back without it;
+                                         # SN1: the rules of the snowed-over ground on real places (the tags as a server loads them, height maps, a
+                                         # chunk border, a desert, the Town Square's five levels on grass and on stone, 25 huts of five styles), none
+                                         # of its client classes loaded, and what one decision costs
 ```
 
 ```bash
@@ -446,6 +449,18 @@ bash tools/clothescheck.sh   # ClothesRules + HatModels + Season compiled agains
 `tools/check_clothes.py` reads the citizen model ids out of the MineColonies jar (`ModModelTypes.class`) and checks every id
 in `hat_models.json` against them, every texture the clothes code names and its size, and that nothing is shipped into
 MineColonies' `nether` style folder.
+
+## The snowed-over ground without a game
+
+```bash
+bash tools/snowmodels.sh          # a step of checks.sh: SnowModelsTest, quads in and quads out through the wrapped models of Minecraft and
+                                  # Domum Ornamentum, the wrapping through the real event, the rules on little worlds with the real tags
+bash tools/snowmodels.sh scene    # draws docs/screenshots/<date>-sn1-*.png from the faces the wrapped models hand out
+```
+
+A plain JVM boots Minecraft's registries and runs the game's own model classes (`tools/snowmodels/`, see `Headless.java`); the libraries are
+the build's and the test server's. `tools/unit/SnowCoverageTest.java` (also a step of `checks.sh`) tests the arithmetic alone. Neither draws
+with the game: smooth light, shader packs, Sodium and the redrawing of sections need a real client.
 
 ## Generated files
 

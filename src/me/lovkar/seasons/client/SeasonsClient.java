@@ -35,6 +35,8 @@ public final class SeasonsClient {
         modEventBus.addListener(SeasonsClient::registerReloadListeners);
         // S10d: the ornament and tinsel leaves draw the game's spruce leaves, tinted the evergreen colour
         LeafColors.init(modEventBus);
+        // 0.3.0: the snowed-over ground of winter
+        WinterGround.init(modEventBus);
     }
 
     /** The state belongs to the world that sent it: forget it when the player leaves. */

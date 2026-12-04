@@ -13,6 +13,9 @@ decorates by season and festival and where the gathering and the gifts happen. I
 which marks spots in the colony for snowmen, lantern posts, garlands and planters, and, with Trade Post for MineColonies
 installed, festival market stalls on the square that pay the colony a little.
 
+Version 0.3.0 adds the **snowed-over ground**: in winter and during the Winter Festival the ground, the trees and the
+roofs look white, without one real snow layer.
+
 Made by **Lovkar & Claude** for NeoForge 1.21.1.
 
 ![A render of the festival square with the tree and two decorated houses](docs/renders/s10d/2026-11-20-s10d-after-square-day.png)
@@ -43,9 +46,10 @@ If Serene Seasons is installed, Colony Seasons follows its calendar instead of i
 wrong while reading it, the mod goes back to its own calendar for the rest of the session and writes one line
 to the log.
 
-While the effects below are off, a season changes nothing in the world: no snow, no leaf colours, nothing
-placed. What shows is the clothes, the season and the day in the Decorator's hut window and in
-`/colonyseasons status`, and one chat line to the colony's players when the season turns.
+While the effects below are off, a season changes nothing in the world: no snow layers, no leaf colours, nothing
+placed. What shows is the clothes, the white ground in winter (a look only, see Snow in winter), the season and the
+day in the Decorator's hut window and in `/colonyseasons status`, and one chat line to the colony's players when the
+season turns.
 
 ## The Decorator
 
@@ -339,6 +343,60 @@ This is drawn on the client only, as one extra layer on MineColonies' colonist r
 an inventory slot and nothing is saved on the colonist. To turn it off, set `showClothes` to false in the client
 config `colony_seasons-client.toml`.
 
+## Snow in winter
+
+In winter the colony looks as if it has snowed. It is a look and nothing else, drawn by each player's own game: no snow
+layers, no block changes, nothing to shovel, nothing to melt. Farms, colonists and the server know nothing of it, and
+it is gone when winter is.
+
+![Drawings of a small village before winter, on its first two days and covered](docs/screenshots/2026-12-04-sn1-coming.png)
+
+**When.** All the time while the Winter Festival is on (1 December to 6 January), whatever the season in the game.
+Otherwise only in the in-game winter: the snow comes in patches, a third of the ground on the first day, two thirds on
+the second, all of it from the third, and it melts the same way on winter's last two days. Spring starts green. (In a
+game year shorter than 20 days it comes and goes faster.)
+
+**What turns white.** Everything here only under the open sky, so not under trees, roofs, glass or an overhang:
+
+- the natural ground: grass, dirt, podzol, mycelium, moss, sand, gravel and natural stone. Plants and thin things such
+  as fences, walls and lamp posts do not keep the snow off the ground they stand on;
+- the leaves of the trees (the ornament and tinsel leaves stay as they are);
+- the roofs: Domum Ornamentum's shingles, and stairs and slabs where they are a roof.
+
+Paths and paved streets stay clear, as if the colonists had shovelled them. So do farmland, crops, water, ice, carpets,
+rails, real snow, this mod's decorations and the Town Square's paving. Biomes without rain or snow stay as they are, and
+so do dimensions without a sky.
+
+**The setting.** `winterGround` in the client config `colony_seasons-client.toml`:
+
+| Value | What it does |
+| --- | --- |
+| `auto` (default) | `full`; with Serene Seasons installed `off`, because that mod lays real snow in winter |
+| `full` | ground, leaves and roofs |
+| `light` | the natural ground only |
+| `off` | nothing |
+
+A change counts at once, also while you play. The white spreads outwards from where you stand over some seconds, because
+the world is drawn again a little at a time.
+
+**What it cannot tell apart.** The look goes by simple rules, so:
+
+- gravel and natural stone count as a street when they lie one block thick on something else, or right beside paving. A
+  street of gravel or plain stone two blocks deep turns white, and natural gravel one block deep stays bare;
+- a path of plain dirt, coarse dirt or sand turns white;
+- stairs and slabs count as a roof when there is a room (air) under them or under the next ones. A bridge over a dry
+  drop, an open wooden deck and an outside staircase with nothing under it turn white too; a bridge over water does not.
+  Roofs of full blocks stay bare;
+- Distant Horizons draws the far landscape from its own data, so beyond the game's own view distance nothing is white;
+- the preview of a building you are about to place is drawn without snow.
+
+**For packs.** The blocks are block tags in `data/colony_seasons/tags/block/winter_ground/`: `natural`, `stone`, `leaves`,
+`roofs`, `roofs_over_rooms`, `paving` (what a street is recognised by), `bare` (never white, and nothing right under it)
+and `snow_falls_past` (thin things the snow falls past). A data pack can add to each of them. Some blocks cannot be added,
+because a mod depends on finding its own model there, all year round: blocks with a block entity or a model class of their
+own from other mods than Domum Ornamentum, and blocks whose model draws itself through Fabric's rendering API (which Sodium
+brings along).
+
 ## Effects on the game
 
 There are three switches in the server config, all off by default. With all three off the mod changes looks, sounds,
@@ -391,6 +449,12 @@ constant in `SeasonsConfig.java`.
 | `effects` | the three switches above (all false) and how strong each one is |
 | `links` | `showWelcome` (true): the one chat line with the Discord and Patreon links (see Links) |
 | `compat` | `tradePostBridge` (true): the Trade Post stalls and their payments; does nothing without Trade Post |
+
+Each player has a client config too, `colony_seasons-client.toml`. It changes only what that player sees:
+
+| Section | What it holds |
+| --- | --- |
+| `display` | `showClothes` (true): the winter clothes on colonists; `winterGround` (`auto`): the snowed-over ground, `auto`, `full`, `light` or `off` (see Snow in winter) |
 
 ## Links
 

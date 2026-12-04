@@ -39,7 +39,8 @@ import java.util.TreeMap;
  * {@code colony_seasons-client.toml} itself with the call the physical client makes for each of its CLIENT configs
  * ({@code ConfigTracker.openConfig(config, config/, no override folder)}, reached by reflection: it is package
  * private). {@code defaults}: no file, NeoForge writes it, and its keys and the getter must equal the hand-written
- * client list ({@code showClothes} only: the owner's answer of 21 Nov 2026 took {@code showParticles} out).
+ * client list ({@code showClothes} and, since SN1, {@code winterGround}; the owner's answer of 21 Nov 2026 took
+ * {@code showParticles} out).
  * {@code seeded}: {@code rigconfig/colony_seasons-client.toml} is the file 0.1.0-beta.1 wrote, {@code showParticles}
  * still in it and {@code showClothes} false; the rig puts it in {@code defaultconfigs/}, the probe puts it where a
  * player has it ({@code config/}), and it must load with nothing thrown, read back {@code showClothes = false}, and
@@ -89,10 +90,10 @@ public class CsConfig {
             true, 2.5, true, 0.25, true, 1.5, false, false);
 
     /** Design section 9, by hand: the client file's keys ("section.key") and values as NeoForge writes them (S10i). */
-    private static final Map<String, String> CLIENT_DEFAULTS = Map.of("display.showClothes", "true");
+    private static final Map<String, String> CLIENT_DEFAULTS = Map.of("display.showClothes", "true", "display.winterGround", "\"auto\"");
 
     /** What rigconfig/colony_seasons-client.toml (the 0.1.0-beta.1 file, showParticles in it) must come out as. */
-    private static final Map<String, String> CLIENT_SEEDED = Map.of("display.showClothes", "false");
+    private static final Map<String, String> CLIENT_SEEDED = Map.of("display.showClothes", "false", "display.winterGround", "\"auto\"");
 
     public CsConfig() {
         NeoForge.EVENT_BUS.addListener(this::onTick);
