@@ -35,7 +35,8 @@ main=SnowModelsTest
 args=()
 if [ "${1:-}" = "scene" ]; then main=SnowScene; args=("${2:-$repo/docs/screenshots}" "$(date +%F)"); fi
 rc=0
-"$JDK_BIN/java.exe" -Xshare:off -Djava.awt.headless=true -cp "$cp" "me.lovkar.seasons.client.$main" "${args[@]}" > "$out/run.log" 2>&1 || rc=$?
+# run from the output folder: the game's logger writes a logs/ folder where it stands
+(cd "$out" && "$JDK_BIN/java.exe" -Xshare:off -Djava.awt.headless=true -cp "$cp" "me.lovkar.seasons.client.$main" "${args[@]}") > "$out/run.log" 2>&1 || rc=$?
 # the game's own start-up lines say nothing about this mod
 grep -v -E 'StatusConsoleListener|MappedRegistry' "$out/run.log" || true
 exit "$rc"

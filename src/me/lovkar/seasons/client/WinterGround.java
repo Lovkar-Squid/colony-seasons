@@ -1,6 +1,5 @@
 package me.lovkar.seasons.client;
 
-import me.lovkar.seasons.ColonySeasons;
 import me.lovkar.seasons.SeasonsClientConfig;
 import me.lovkar.seasons.calendar.SereneBridge;
 import me.lovkar.seasons.network.SeasonStatePayload;
@@ -105,12 +104,10 @@ public final class WinterGround {
     private static void wrapModels(final ModelEvent.ModifyBakingResult event) {
         final Map<ModelResourceLocation, BakedModel> models = event.getModels();
         final TextureAtlasSprite sprite = event.getTextureGetter().apply(SNOW);
-        int blocks = 0;
         for (final Block block : BuiltInRegistries.BLOCK) {
             if (!mayBeSnowed(block)) {
                 continue;
             }
-            blocks++;
             // states often share a model; they share the wrapper too. Read every state's own model before any is replaced.
             final Map<BakedModel, SnowedModel> wrappers = new IdentityHashMap<>();
             final Map<ModelResourceLocation, BakedModel> wrapped = new HashMap<>();
@@ -126,7 +123,6 @@ public final class WinterGround {
             }
             models.putAll(wrapped);
         }
-        ColonySeasons.LOGGER.debug("Winter ground: the models of {} blocks can be snowed over", blocks);
     }
 
     private static boolean mayBeSnowed(final Block block) {

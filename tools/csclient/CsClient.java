@@ -12,6 +12,7 @@ import me.lovkar.seasons.colony.SquareInfoModule;
 import me.lovkar.seasons.colony.SquareInfoModuleView;
 import me.lovkar.seasons.colony.SquareStatus;
 import me.lovkar.seasons.network.SeasonStatePayload;
+import me.lovkar.seasons.winter.WinterGroundMode;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.common.Mod;
@@ -35,7 +36,7 @@ import java.util.List;
  * with the clothes code in the jar, the client config {@code colony_seasons-client.toml} is registered as a CLIENT
  * config but, as on every dedicated server, never loaded, so its getters answer the hand-written defaults of design
  * section 9; and the season packet decodes a season id outside 0 to 3 to a real season instead of null.
- * Touches no class of the {@code client} package. Prints "[csclient] CHECK ..." lines and
+ * SN1: {@link SnowCheck} asks the rules of the snowed-over ground about real places. Touches no class of the {@code client} package. Prints "[csclient] CHECK ..." lines and
  * "[csclient] RESULT csclient: PASS|FAIL", then halts.
  */
 @Mod("colonyseasonsclient")
@@ -69,6 +70,8 @@ public class CsClient {
             check("showClothes default", SeasonsClientConfig.showClothes(), String.valueOf(SeasonsClientConfig.showClothes()));
             // S10i: showParticles is gone; csconfig loads the client file itself and checks its keys
             check("default constant", SeasonsClientConfig.DEFAULT_SHOW_CLOTHES, "true");
+            check("SN1: winterGround default is auto", SeasonsClientConfig.winterGround() == WinterGroundMode.AUTO
+                    && "auto".equals(SeasonsClientConfig.DEFAULT_WINTER_GROUND), String.valueOf(SeasonsClientConfig.winterGround()));
 
             final SeasonStatePayload sent = new SeasonStatePayload(Season.WINTER, 40, 48, List.of("winter_festival"));
             final SeasonStatePayload back = decode(encoded(server, sent));
@@ -83,6 +86,7 @@ public class CsClient {
                 final Season want = id < 0 ? Season.SPRING : Season.WINTER;
                 check("season id " + id + " decodes to a real season", odd.season() == want, "got " + odd.season() + ", want " + want);
             }
+            new SnowCheck(server, LOGGER, this::check).run();
             windowPages(server);
         } catch (final Throwable t) {
             check("probe ran to the end", false, t.toString());
@@ -95,6 +99,9 @@ public class CsClient {
     private static final List<String> WINDOW_CLASSES = List.of("me.lovkar.seasons.client.TownSquareInfoWindow",
             "me.lovkar.seasons.client.SquareAssignmentWindow", "me.lovkar.seasons.client.DecoratorInfoWindow",
             "me.lovkar.seasons.client.DecoratorStorageWindow");
+    /** The client half of the snowed-over ground: its rules are asked on the server by this probe, its models never are. */
+    private static final List<String> SNOW_CLASSES = List.of("me.lovkar.seasons.client.SeasonsClient", "me.lovkar.seasons.client.WinterGround",
+            "me.lovkar.seasons.client.SnowedModel", "me.lovkar.seasons.client.SnowQuads");
 
     /**
      * Q5: the Town Square's three pages and the Workshop's Calendar page, on a dedicated server: each module writes its
@@ -146,6 +153,14 @@ public class CsClient {
         me.lovkar.seasons.network.StreetMarksPayload.STREAM_CODEC.encode(marks, sent);
         check("Q11: the marks' packet reads back on a server without loading the client view", me.lovkar.seasons.network.StreetMarksPayload.STREAM_CODEC
                 .decode(marks).equals(sent) && find.invoke(loader, "me.lovkar.seasons.client.WandMarks") == null, "");
+        final List<String> snow = new ArrayList<>();
+        for (final String name : SNOW_CLASSES) {
+            if (find.invoke(loader, name) != null) {
+                snow.add(name);
+            }
+        }
+        check("SN1: no client class of the snowed-over ground was loaded on the dedicated server, after its rules were asked", snow.isEmpty()
+                && find.invoke(loader, "me.lovkar.seasons.winter.SnowRules") != null, String.valueOf(snow));
         check("Q5: the check can see a loaded class (this view is one)", find.invoke(loader, SquareInfoModuleView.class.getName()) != null, "");
     }
 

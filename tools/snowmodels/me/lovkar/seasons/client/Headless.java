@@ -101,6 +101,8 @@ final class Headless {
             final Block block = Registry.register(blocks, ResourceLocation.fromNamespaceAndPath("domum_ornamentum", name), new ShingleBlock());
             block.getStateDefinition().getPossibleStates().forEach(BlockState::initCache);
         }
+        // another mod's block with a block entity: its model must be left alone
+        Registry.register(blocks, ResourceLocation.parse("othermod:cable"), new ShingleBlock());
         blocks.freeze();
         bindTags(blocks);
 

@@ -5,9 +5,11 @@ import com.ldtteam.domumornamentum.client.model.properties.ModProperties;
 import me.lovkar.seasons.winter.SnowRules;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,7 +22,10 @@ import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.neoforged.bus.api.BusBuilder;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -348,6 +353,43 @@ public final class SnowModelsTest {
         check(what + ": every snow face is there once", once, snow.size() + " faces");
     }
 
+    // ---------------------------------------------------------------- the wrapping, through the real event
+
+    private static void wrapping() {
+        final Map<ModelResourceLocation, BakedModel> models = new HashMap<>();
+        final Map<ModelResourceLocation, BakedModel> before = new HashMap<>();
+        final List<Block> wrapped = List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.OAK_LEAVES, Blocks.SPRUCE_STAIRS, Blocks.CLAY, shingle("shingle_steep"));
+        final Block cable = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("othermod:cable"));
+        final BakedModel stone = Headless.model(s(Blocks.STONE));
+        for (final Block block : List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.OAK_LEAVES, Blocks.SPRUCE_STAIRS, Blocks.CLAY, shingle("shingle_steep"), Blocks.CHEST, cable)) {
+            for (final BlockState state : block.getStateDefinition().getPossibleStates()) {
+                models.put(BlockModelShaper.stateToModelLocation(state), block == Blocks.CHEST || block == cable ? stone : Headless.model(state));
+            }
+        }
+        final ModelResourceLocation item = ModelResourceLocation.inventory(ResourceLocation.withDefaultNamespace("dirt"));
+        models.put(item, Headless.model(s(Blocks.DIRT)));
+        before.putAll(models);
+        final IEventBus bus = BusBuilder.builder().build();
+        WinterGround.init(bus);
+        bus.post(new ModelEvent.ModifyBakingResult(models, material -> Headless.sprite(material.texture().toString()), null));
+        eq("wrapping: no model is added or lost", models.keySet(), before.keySet());
+        for (final Block block : wrapped) {
+            boolean all = true;
+            for (final BlockState state : block.getStateDefinition().getPossibleStates()) {
+                all &= models.get(BlockModelShaper.stateToModelLocation(state)) instanceof SnowedModel;
+            }
+            check("wrapping: every state of " + block + " is wrapped (a tag may name it)", all, "");
+        }
+        for (final Block block : List.of(Blocks.CHEST, cable)) {
+            check("wrapping: " + block + " keeps its own model (drawn by its block entity, or another mod's)",
+                    models.get(BlockModelShaper.stateToModelLocation(s(block))) == stone, "");
+        }
+        check("wrapping: an item's model is left alone", models.get(item) == before.get(item), "");
+        final ModelResourceLocation grass = BlockModelShaper.stateToModelLocation(s(Blocks.GRASS_BLOCK));
+        eq("wrapping: with no season known, the grass block is drawn as ever", draw(models.get(grass), s(Blocks.GRASS_BLOCK), ModelData.EMPTY),
+                draw(before.get(grass), s(Blocks.GRASS_BLOCK), ModelData.EMPTY));
+    }
+
     // ---------------------------------------------------------------- the tags are read when a block is drawn
 
     private static void tagsRead() {
@@ -472,6 +514,7 @@ public final class SnowModelsTest {
         stairsAndSlabs();
         domum();
         rules();
+        wrapping();
         tagsRead();
         System.out.println(failures == 0 ? "SnowModelsTest: OK (" + checks + " checks)" : "SnowModelsTest: " + failures + " of " + checks + " FAILED");
         // the registries' threads would keep a plain JVM alive

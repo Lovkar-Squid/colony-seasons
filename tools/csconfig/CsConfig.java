@@ -89,10 +89,10 @@ public class CsConfig {
             true, 2.5, true, 0.25, true, 1.5, false, false);
 
     /** Design section 9, by hand: the client file's keys ("section.key") and values as NeoForge writes them (S10i). */
-    private static final Map<String, String> CLIENT_DEFAULTS = Map.of("display.showClothes", "true");
+    private static final Map<String, String> CLIENT_DEFAULTS = Map.of("display.showClothes", "true", "display.winterGround", "\"auto\"");
 
     /** What rigconfig/colony_seasons-client.toml (the 0.1.0-beta.1 file, showParticles in it) must come out as. */
-    private static final Map<String, String> CLIENT_SEEDED = Map.of("display.showClothes", "false");
+    private static final Map<String, String> CLIENT_SEEDED = Map.of("display.showClothes", "false", "display.winterGround", "\"auto\"");
 
     public CsConfig() {
         NeoForge.EVENT_BUS.addListener(this::onTick);
