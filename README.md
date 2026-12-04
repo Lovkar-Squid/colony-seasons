@@ -300,8 +300,17 @@ included, and within 5 blocks of the festival marker. A colony has at most 64 ma
 In every festival window the Decorator dresses the marks after the town hall and the square, before the other
 buildings; all marks of a colony share one slot of his day's budget. The pieces are free, have collision (the spot is the
 one the player chose) and are not solid, so a dirt path under them stays a path. A mark with a body in its cells waits
-for a later visit. The planter follows the in-game season like the square's touches. The lantern posts come on with the
-tree's lighting. After the window the pieces come down by the ledger rule; the marks stay for next year.
+for a later visit. The planter follows the in-game season like the square's touches. After the window the pieces come
+down by the ledger rule; the marks stay for next year.
+
+**The lantern posts light themselves.** Every post the Decorator has put up is lit from dusk (12500 on the day clock) to
+dawn (23500) and out by day, whether the festival tree is lit or not, and for as long as it stands. The world's day time
+decides, not the weather, so it is right after a restart, after `/time set`, after sleeping and when a chunk loads; a
+dimension with a fixed time (the Nether, the End) keeps one state and never flickers. A post put up at night comes on
+lit. A hand on one of his posts (an empty hand, a right-click) still switches it, and the next dusk or dawn sets it
+again. A lantern post a player placed himself comes on lit, is not touched by the Decorator and stays fully manual. The
+tree's lighting leaves the posts alone; the other street pieces and the fairy lights of `decorator.streetLights` are as
+before. The posts are looked at once a second, only where the chunk is already loaded.
 
 `decorator.streetLights` (off by default) adds thin fairy lights on every third fence or wall post beside a path block
 in the claim, outside the buildings, at most 48, with no collision. They are one group, taken down like the other
@@ -312,7 +321,8 @@ decorations, and never put up while the Workshop's lights kind is off.
 - Watch the colony fill with decorations over a few game days, and place the festival marker where the tree
   should stand, or build a Town Square (see above).
 - Light the tree. When the Decorator has finished it, the colony's players are told. A right-click on the
-  tree lights the ornaments, the star and the strings of lights on the buildings, with a chime and a few rockets.
+  tree lights the ornaments, the star and the strings of lights on the buildings (not the lantern posts of the wand's marks, which
+  light themselves at dusk), with a chime and a few rockets.
   If nobody does it within two game days, the Decorator lights it himself.
 - From Workshop level 2, take one gift a day from the pile at the foot of the tree (on a Town Square the pile has
   its own cell and comes from level 1; `events.giftsPerPlayerPerDay`, 0 turns the gifts off). MineColonies' colony protection decides who may click the pile, so a visitor gets none. A
@@ -350,6 +360,12 @@ layers, no block changes, nothing to shovel, nothing to melt. Farms, colonists a
 it is gone when winter is.
 
 ![Drawings of a small village before winter, on its first two days and covered](docs/screenshots/2026-12-04-sn1-coming.png)
+
+Close to, in the setting `full`: shingle and stair roofs, a lamp post and the street, a glass house, a pond and a slab
+bridge, and farmland, crops and water left as they are. Below, the same kind of scene in `light`, the natural ground only:
+
+![Four close views of the white ground, the roofs, leaves, a glass house and a field](docs/screenshots/2026-12-04-sn1-close.png)
+![The setting light: the ground white, the roofs, trees and street as they are](docs/screenshots/2026-12-04-sn1-light.png)
 
 **When.** All the time while the Winter Festival is on (1 December to 6 January), whatever the season in the game.
 Otherwise only in the in-game winter: the snow comes in patches, a third of the ground on the first day, two thirds on

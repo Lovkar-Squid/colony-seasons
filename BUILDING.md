@@ -254,9 +254,15 @@ bash tools/probe.sh cswand lights     # rigconfig-lights (decorator.streetLights
                                       # free, at most 48; a state with collision refused for the lights' owner; the lights kind off
                                       # (tending then notes the day and the day's tending ends); a light broken by hand back the next
                                       # day; the switch off and the sweep; the take-down
-bash tools/restart.sh cswand          # restart-save (seven marks and their pieces, the ledger file on disk before any autosave) and
-                                      # restart-load (the same marks and entries, nothing open, a visit to every mark places nothing,
-                                      # the take-down keeps the marks)
+                                      # the Decorator's lantern posts light by the clock (SN2): unlit at noon and not lit by the tree's
+                                      # lighting; lit at dusk (both halves, the ledger following), still unlit the tick before; a hand's
+                                      # switch off at night and on by day kept until the next dusk or dawn, which sets it again; out at
+                                      # dawn; /time set; a post put up at night lit the same tick; a player's own post fully manual; the
+                                      # take-down of a lit and of an unlit post; the Nether always night and the End always day
+bash tools/restart.sh cswand          # restart-save (seven marks and their pieces, the ledger file on disk before any autosave; then the
+                                      # clock to night with the posts still dark, saved) and restart-load (the posts light themselves, the
+                                      # same marks and entries, nothing open, a visit to every mark places nothing, the take-down keeps
+                                      # the marks)
 ```
 
 The supply order and the storage room (S10e). `csstorage` builds a colony with a town hall, two houses, the Workshop pasted
@@ -459,7 +465,7 @@ bash tools/snowmodels.sh scene    # draws docs/screenshots/<date>-sn1-*.png from
 ```
 
 A plain JVM boots Minecraft's registries and runs the game's own model classes (`tools/snowmodels/`, see `Headless.java`); the libraries are
-the build's and the test server's. `tools/unit/SnowCoverageTest.java` (also a step of `checks.sh`) tests the arithmetic alone. Neither draws
+the build's and the test server's. `tools/unit/SnowCoverageTest.java` (also a step of `checks.sh`) tests the arithmetic alone. `tools/unit/LampClockTest.java` (also a step of `checks.sh`) does the same for the clock the Decorator's lantern posts light by. Neither draws
 with the game: smooth light, shader packs, Sodium and the redrawing of sections need a real client.
 
 ## Generated files
