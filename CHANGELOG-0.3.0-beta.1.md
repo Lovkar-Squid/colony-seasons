@@ -26,4 +26,6 @@ Worlds of 0.1.0 and 0.2.0 load unchanged. Nothing is saved for this version's fe
 - The look goes by simple rules. Gravel and stone streets two blocks deep turn white, and so do a path of plain dirt, an
   open wooden deck and a bridge over a dry drop. Roofs of full blocks stay bare.
 - Distant Horizons' far landscape stays as it is.
+- Blocks another mod draws in its own way through Fabric's rendering API (frost on windows, some connected textures) are
+  left to that mod and stay as they are.
 - The limits of 0.2.0 still hold (one main Town Square, the Winter Festival and New Year only, English only).

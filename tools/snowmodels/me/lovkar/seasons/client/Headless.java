@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.ldtteam.domumornamentum.block.decorative.ShingleBlock;
+import com.ldtteam.domumornamentum.block.decorative.ShingleSlabBlock;
 import com.ldtteam.domumornamentum.client.model.baked.MateriallyTexturedBakedModel;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.neoforged.fml.loading.LoadingModList;
@@ -101,8 +103,12 @@ final class Headless {
             final Block block = Registry.register(blocks, ResourceLocation.fromNamespaceAndPath("domum_ornamentum", name), new ShingleBlock());
             block.getStateDefinition().getPossibleStates().forEach(BlockState::initCache);
         }
+        Registry.register(blocks, ResourceLocation.fromNamespaceAndPath("domum_ornamentum", "shingle_slab"), new ShingleSlabBlock())
+                .getStateDefinition().getPossibleStates().forEach(BlockState::initCache);
         // another mod's block with a block entity: its model must be left alone
         Registry.register(blocks, ResourceLocation.parse("othermod:cable"), new ShingleBlock());
+        // and one without: it depends on whose model class it has
+        Registry.register(blocks, ResourceLocation.parse("othermod:rock"), new Block(BlockBehaviour.Properties.of()));
         blocks.freeze();
         bindTags(blocks);
 

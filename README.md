@@ -392,8 +392,10 @@ the world is drawn again a little at a time.
 
 **For packs.** The blocks are block tags in `data/colony_seasons/tags/block/winter_ground/`: `natural`, `stone`, `leaves`,
 `roofs`, `roofs_over_rooms`, `paving` (what a street is recognised by), `bare` (never white, and nothing right under it)
-and `snow_falls_past` (thin things the snow falls past). A data pack can add to each of them. Blocks with a block entity
-from other mods than Domum Ornamentum cannot be added, because those mods often depend on their own model class.
+and `snow_falls_past` (thin things the snow falls past). A data pack can add to each of them. Some blocks cannot be added,
+because a mod depends on finding its own model there, all year round: blocks with a block entity or a model class of their
+own from other mods than Domum Ornamentum, and blocks whose model draws itself through Fabric's rendering API (which Sodium
+brings along).
 
 ## Effects on the game
 

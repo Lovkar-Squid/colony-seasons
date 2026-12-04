@@ -1,5 +1,6 @@
 package me.lovkar.seasons.client;
 
+import com.ldtteam.domumornamentum.block.decorative.ShingleSlabBlock;
 import com.ldtteam.domumornamentum.client.model.data.MaterialTextureData;
 import com.ldtteam.domumornamentum.client.model.properties.ModProperties;
 import me.lovkar.seasons.winter.SnowRules;
@@ -46,7 +47,8 @@ import java.util.Objects;
 public final class SnowModelsTest {
     private static final BlockPos POS = new BlockPos(5, 64, -3);
     private static final SnowedModel.Decision BARE = (model, level, pos, state) -> SnowRules.Kind.NONE;
-    private static final List<String> SHINGLES = List.of("shingle", "shingle_flat", "shingle_flat_lower", "shingle_steep", "shingle_steep_lower");
+    private static final List<String> SHINGLES = List.of("shingle", "shingle_flat", "shingle_flat_lower", "shingle_steep", "shingle_steep_lower",
+            "shingle_slab");
     private static int failures;
     private static int checks;
 
@@ -273,13 +275,29 @@ public final class SnowModelsTest {
         return ModelData.builder().with(ModProperties.MATERIAL_TEXTURE_PROPERTY, new MaterialTextureData(materials)).build();
     }
 
+    /** The same for the state's own kind: a shingle slab calls its two materials by other names. */
+    private static ModelData shingles(final BlockState state, final Block roof, final Block support) {
+        if (!(state.getBlock() instanceof ShingleSlabBlock slab)) {
+            return shingles(roof, support);
+        }
+        final Map<ResourceLocation, Block> materials = new HashMap<>();
+        materials.put(slab.getComponents().get(0).getId(), roof);
+        materials.put(slab.getComponents().get(1).getId(), support);
+        return ModelData.builder().with(ModProperties.MATERIAL_TEXTURE_PROPERTY, new MaterialTextureData(materials)).build();
+    }
+
     static Block shingle(final String name) {
         return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("domum_ornamentum", name));
     }
 
     private static void domum() {
-        for (final Block material : List.of(Blocks.SPRUCE_PLANKS, Blocks.BRICKS, Blocks.OAK_LEAVES, Blocks.STONE_BRICKS)) {
-            Headless.model(material.defaultBlockState());
+        // The materials' own models are wrapped as well in the game, and a shingle asks them for their faces. Those wrappers
+        // would cover anything they are asked about: a shingle must never get snow out of its material.
+        final List<Block> materials = List.of(Blocks.SPRUCE_PLANKS, Blocks.BRICKS, Blocks.OAK_LEAVES, Blocks.STONE_BRICKS);
+        final Map<BlockState, BakedModel> plain = new HashMap<>();
+        for (final Block material : materials) {
+            plain.put(s(material), Headless.model(s(material)));
+            Headless.SHAPER.put(s(material), wrap(s(material), SnowRules.Kind.GROUND));
         }
         int states = 0;
         long hidden = 0;
@@ -289,7 +307,7 @@ public final class SnowModelsTest {
                     continue;
                 }
                 states++;
-                final ModelData data = shingles(Blocks.BRICKS, Blocks.SPRUCE_PLANKS);
+                final ModelData data = shingles(state, Blocks.BRICKS, Blocks.SPRUCE_PLANKS);
                 final List<Drawn> before = draw(Headless.model(state), state, data);
                 final List<Drawn> after = draw(wrap(state, SnowRules.Kind.ROOF), state, data);
                 final List<Drawn> snow = after.stream().filter(Drawn::snow).toList();
@@ -305,7 +323,7 @@ public final class SnowModelsTest {
                 hidden += after.stream().filter(d -> !d.snow() && d.upward()).count();
 
                 // leaves as the roof material: a second layer. The snow is in the solid one, each face once.
-                final List<Drawn> two = draw(wrap(state, SnowRules.Kind.ROOF), state, shingles(Blocks.OAK_LEAVES, Blocks.SPRUCE_PLANKS));
+                final List<Drawn> two = draw(wrap(state, SnowRules.Kind.ROOF), state, shingles(state, Blocks.OAK_LEAVES, Blocks.SPRUCE_PLANKS));
                 final List<Drawn> twoSnow = two.stream().filter(Drawn::snow).toList();
                 check(what + ", leaf shingles: the model has two layers", two.stream().map(Drawn::layer).distinct().count() == 2, "");
                 check(what + ", leaf shingles: the snow is in the solid layer", twoSnow.stream().allMatch(d -> d.layer() == RenderType.solid()), "");
@@ -313,9 +331,10 @@ public final class SnowModelsTest {
                 checkOnce(what + ", leaf shingles", twoSnow);
             }
         }
-        eq("domum: every state was looked at", states, SHINGLES.size() * 4 * 2 * 5);
+        eq("domum: every state was looked at", states, (SHINGLES.size() - 1) * 4 * 2 * 5 + 4 * 6);
         check("domum: boards and beams under the shingles keep their own picture (seen from inside)", hidden > 0, hidden);
         twoLayerMaterial();
+        Headless.SHAPER.putAll(plain);
     }
 
     /** A material that is drawn in two layers: the shingle hands out its faces twice, the snow must be there once. */
@@ -355,7 +374,7 @@ public final class SnowModelsTest {
 
     // ---------------------------------------------------------------- the wrapping, through the real event
 
-    private static void wrapping() {
+    private static void wrapping() throws NoSuchMethodException {
         final Map<ModelResourceLocation, BakedModel> models = new HashMap<>();
         final Map<ModelResourceLocation, BakedModel> before = new HashMap<>();
         final List<Block> wrapped = List.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.OAK_LEAVES, Blocks.SPRUCE_STAIRS, Blocks.CLAY, shingle("shingle_steep"));
@@ -386,8 +405,41 @@ public final class SnowModelsTest {
         }
         check("wrapping: an item's model is left alone", models.get(item) == before.get(item), "");
         final ModelResourceLocation grass = BlockModelShaper.stateToModelLocation(s(Blocks.GRASS_BLOCK));
+        othersModels(bus);
         eq("wrapping: with no season known, the grass block is drawn as ever", draw(models.get(grass), s(Blocks.GRASS_BLOCK), ModelData.EMPTY),
                 draw(before.get(grass), s(Blocks.GRASS_BLOCK), ModelData.EMPTY));
+    }
+
+    /** A model that draws itself through Fabric's rendering API says so with this method, which that API adds to the game's models. */
+    private static final class DrawsItself extends BakedModelWrapper<BakedModel> {
+        private DrawsItself(final BakedModel original) {
+            super(original);
+        }
+
+        public boolean isVanillaAdapter() {
+            return false;
+        }
+    }
+
+    /** Models that must stay the outermost ones: a renderer or their own mod looks for them there, all year round. */
+    private static void othersModels(final IEventBus bus) throws NoSuchMethodException {
+        check("wrapping: this game's models have the question of Fabric's rendering API", BakedModel.class.getMethod("isVanillaAdapter").isDefault(), "");
+        final Block rock = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("othermod:rock"));
+        final BakedModel stone = Headless.model(s(Blocks.STONE));
+        final BakedModel theirs = new BakedModelWrapper<>(stone) {
+        };
+        final BakedModel frosted = new DrawsItself(stone);
+        // who draws the block; is it wrapped
+        final Map<Block, Map<BakedModel, Boolean>> cases = Map.of(
+                rock, Map.of(stone, true, theirs, false, frosted, false),
+                Blocks.GLASS, Map.of(stone, true, theirs, true, frosted, false));
+        cases.forEach((block, all) -> all.forEach((model, wanted) -> {
+            final ModelResourceLocation location = BlockModelShaper.stateToModelLocation(s(block));
+            final Map<ModelResourceLocation, BakedModel> models = new HashMap<>(Map.of(location, model));
+            bus.post(new ModelEvent.ModifyBakingResult(models, material -> Headless.sprite(material.texture().toString()), null));
+            final String what = "wrapping: " + block + " with " + (model == stone ? "the game's model class" : model == theirs ? "another mod's model class" : "a model that draws itself");
+            check(what + (wanted ? " is wrapped" : " keeps its own model"), wanted ? models.get(location) instanceof SnowedModel : models.get(location) == model, models.get(location));
+        }));
     }
 
     // ---------------------------------------------------------------- the tags are read when a block is drawn

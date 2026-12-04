@@ -35,6 +35,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -63,10 +64,17 @@ public final class WinterGround {
     private static final Material SNOW = new Material(InventoryMenu.BLOCK_ATLAS, ResourceLocation.withDefaultNamespace("block/snow"));
 
     /**
-     * Mods whose blocks with a block entity are wrapped as well. A block entity often means a model its own mod looks up
-     * and casts to its own class (covers, cables, storage), which a wrapper would break; the models of these two are known.
+     * Mods whose blocks are wrapped even with a block entity or a model class of their own. Elsewhere either often means a
+     * model its own mod looks up and casts to its own class (covers, cables, storage, the preview of a connected texture),
+     * which a wrapper would break; the models of these two are known.
      */
-    private static final Set<String> KNOWN_BLOCK_ENTITIES = Set.of("minecraft", "domum_ornamentum");
+    private static final Set<String> KNOWN_MODS = Set.of("minecraft", "domum_ornamentum");
+
+    /**
+     * Fabric's rendering API, which Sodium brings along, gives every model this question: is it drawn from the faces it hands
+     * out? {@code null} without that API. Looked up by name, so nothing here depends on it.
+     */
+    private static final Method DRAWN_FROM_FACES = drawnFromFaces();
 
     /**
      * What the drawing threads need to know, as one value that is replaced and never changed.
@@ -99,8 +107,9 @@ public final class WinterGround {
     // ---------------------------------------------------------------- the models
 
     /**
-     * Which blocks are snowed over is said by tags, which are not there yet. So every block a tag could name is wrapped;
-     * the wrapper of a block that no tag names costs one comparison per drawn block.
+     * Which blocks are snowed over is said by tags, which are not there yet. So every block a tag could name is wrapped,
+     * but for the models of {@link #mayBeWrapped}; the wrapper of a block that no tag names costs one comparison per drawn
+     * block.
      */
     private static void wrapModels(final ModelEvent.ModifyBakingResult event) {
         final Map<ModelResourceLocation, BakedModel> models = event.getModels();
@@ -115,7 +124,7 @@ public final class WinterGround {
             for (final BlockState state : block.getStateDefinition().getPossibleStates()) {
                 final ModelResourceLocation location = BlockModelShaper.stateToModelLocation(state);
                 final BakedModel original = models.get(location);
-                if (original != null) {
+                if (original != null && mayBeWrapped(block, original)) {
                     final BakedModel snowy = state.hasProperty(SnowyDirtBlock.SNOWY)
                             ? models.get(BlockModelShaper.stateToModelLocation(state.setValue(SnowyDirtBlock.SNOWY, true))) : null;
                     wrapped.put(location, wrappers.computeIfAbsent(original,
@@ -128,7 +137,36 @@ public final class WinterGround {
 
     private static boolean mayBeSnowed(final Block block) {
         return block.defaultBlockState().getRenderShape() == RenderShape.MODEL
-                && (!(block instanceof EntityBlock) || KNOWN_BLOCK_ENTITIES.contains(BuiltInRegistries.BLOCK.getKey(block).getNamespace()));
+                && (!(block instanceof EntityBlock) || isKnown(block));
+    }
+
+    private static boolean isKnown(final Block block) {
+        return KNOWN_MODS.contains(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+    }
+
+    /**
+     * False for a model that has to stay the one the renderer and its own mod find: another mod's block with that mod's own
+     * model class, and any model that draws itself through Fabric's rendering API (frost on window panes, say). A wrapper
+     * hands out faces only, so what such a model draws beyond them would be gone all year round.
+     */
+    private static boolean mayBeWrapped(final Block block, final BakedModel model) {
+        final String type = model.getClass().getName();
+        if (!isKnown(block) && !type.startsWith("net.minecraft.") && !type.startsWith("net.neoforged.")) {
+            return false;
+        }
+        try {
+            return DRAWN_FROM_FACES == null || (Boolean) DRAWN_FROM_FACES.invoke(model);
+        } catch (final ReflectiveOperationException unknown) {
+            return false;
+        }
+    }
+
+    private static Method drawnFromFaces() {
+        try {
+            return BakedModel.class.getMethod("isVanillaAdapter");
+        } catch (final NoSuchMethodException noSuchApi) {
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- one block, on a drawing thread
@@ -146,7 +184,11 @@ public final class WinterGround {
         try {
             final LevelChunk chunk = now.level().getChunkSource().getChunk(SectionPos.blockToSectionCoord(pos.getX()),
                     SectionPos.blockToSectionCoord(pos.getZ()), false);
-            return chunk != null && SnowRules.covered(kind, state, pos, now.share(), now.full(), new SnowRules.InChunk(now.level(), chunk))
+            // what lies deep under the surface, most of the world, is done here, before anything is made for it
+            if (chunk == null || chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY() + SnowRules.LOOK_UP) {
+                return SnowRules.Kind.NONE;
+            }
+            return SnowRules.covered(kind, state, pos, now.share(), now.full(), new SnowRules.InChunk(now.level(), chunk))
                     ? kind : SnowRules.Kind.NONE;
         } catch (final RuntimeException changing) {
             // the game thread is changing the very blocks that were read; the change has the section drawn again anyway
