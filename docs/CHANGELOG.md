@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 - unreleased - the snowed-over ground
+
+One feature (the last section of `docs/IDEAS.md`): in winter the world looks as if it has snowed, on the client only.
+
+### Build notes
+
+- **SN1, the snowed-over ground.** In the in-game winter and all through the Winter Festival each client draws the natural ground, the leaves and the roofs with the game's snow texture where they lie under the open sky; no block, packet or server code changes. `winter/SnowCoverage` (pure) reads the share off the season packet: 1 in the festival, else a third, two thirds and all on winter's first days and the same way down on its last two, so melting is over before spring; smooth noise per column makes patches. `winter/SnowRules` says which blocks at which places from our own block tags (`tags/block/winter_ground/`), the chunk's height maps and bounded looks up, down and aside, read from the loaded chunk because Sodium's copy of the world ends two blocks off the section; gravel and stone laid one thick or beside paving are streets, stairs and slabs are roofs only over a room. `client/SnowedModel` wraps the baked models in `ModelEvent.ModifyBakingResult` (lowest priority), decides in `getModelData`, adds its note to the incoming data and never replaces it, so Domum Ornamentum's shingles keep their materials; every snow face is drawn once, in a layer the block has. The tags are looked up when a block is drawn and again after `TagsUpdatedEvent`. `client/WinterGround` has the surface sections drawn again after a change, nearest first, 8 a tick. Client config `winterGround` = `auto` (full, off next to Serene Seasons) | `off` | `light` | `full`. Tests: `tools/unit/SnowCoverageTest`, `tools/snowmodels.sh` (the real model classes in a plain JVM), `csclient` on real places and 25 real huts, `csconfig`. Not seen in a real client yet: Sodium, Iris and shader packs, smooth light, the redrawing itself.
+
 ## 0.2.0 - unreleased - the Town Square
 
 The Town Square (docs/town-square-design.md): a building the player places and the Builder builds, which the

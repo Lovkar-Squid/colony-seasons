@@ -54,6 +54,8 @@ The owner added (20 Nov 2026): the storage can be upgraded like the MineColonies
 
 ## Snowed-over ground in winter, without real snow (owner, 4 Dec 2026)
 
+Built in 0.3.0 (chunk SN1): README "Snow in winter", `docs/CHANGELOG.md`. Below, the idea as it was written down.
+
 In winter the ground looks as if it has snowed: grass, dirt, paths and leaves (perhaps roofs) are drawn white. It is
 a look only, on the client. The world does not change: no snow layers, no block updates, nothing to shovel, nothing
 melts, farms and colonists are unaffected, and at the end of winter it is simply gone.

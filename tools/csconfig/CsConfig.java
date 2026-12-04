@@ -39,7 +39,8 @@ import java.util.TreeMap;
  * {@code colony_seasons-client.toml} itself with the call the physical client makes for each of its CLIENT configs
  * ({@code ConfigTracker.openConfig(config, config/, no override folder)}, reached by reflection: it is package
  * private). {@code defaults}: no file, NeoForge writes it, and its keys and the getter must equal the hand-written
- * client list ({@code showClothes} only: the owner's answer of 21 Nov 2026 took {@code showParticles} out).
+ * client list ({@code showClothes} and, since SN1, {@code winterGround}; the owner's answer of 21 Nov 2026 took
+ * {@code showParticles} out).
  * {@code seeded}: {@code rigconfig/colony_seasons-client.toml} is the file 0.1.0-beta.1 wrote, {@code showParticles}
  * still in it and {@code showClothes} false; the rig puts it in {@code defaultconfigs/}, the probe puts it where a
  * player has it ({@code config/}), and it must load with nothing thrown, read back {@code showClothes = false}, and

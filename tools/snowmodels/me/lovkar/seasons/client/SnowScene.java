@@ -38,8 +38,8 @@ import java.util.Map;
 public final class SnowScene {
 
     private static final int SIZE = 30;
-    private static final int WIDTH = 1280;
-    private static final int HEIGHT = 800;
+    private static final int WIDTH = 960;
+    private static final int HEIGHT = 600;
     /** Every picture is drawn this much larger and scaled down. */
     private static final int FINE = 2;
 
@@ -294,11 +294,11 @@ public final class SnowScene {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.drawImage(large, 0, 0, WIDTH, HEIGHT, null);
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
             g.setColor(new Color(0, 0, 0, 150));
-            g.fillRect(0, 0, g.getFontMetrics().stringWidth(title) + 28, 38);
+            g.fillRect(0, 0, g.getFontMetrics().stringWidth(title) + 24, 30);
             g.setColor(Color.WHITE);
-            g.drawString(title, 14, 27);
+            g.drawString(title, 12, 21);
             g.dispose();
             return out;
         }

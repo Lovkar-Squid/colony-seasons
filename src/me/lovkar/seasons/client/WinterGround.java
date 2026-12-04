@@ -79,9 +79,10 @@ public final class WinterGround {
     private record View(ClientLevel level, double share, boolean full, int tags) {
     }
 
+    private static final AtomicInteger TAGS = new AtomicInteger();
     /** {@code null}: nothing is snowed over. */
     private static volatile View view;
-    private static final AtomicInteger TAGS = new AtomicInteger();
+    /** What is still to be drawn again after the last change, or {@code null}. */
     private static SectionSweep sweep;
 
     private WinterGround() {
