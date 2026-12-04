@@ -155,6 +155,9 @@ public class SnowCoverageTest {
         check("auto is full", WinterGroundMode.AUTO.resolve(false) == WinterGroundMode.FULL, "");
         check("auto is off next to Serene Seasons", WinterGroundMode.AUTO.resolve(true) == WinterGroundMode.OFF, "");
         check("an unknown word is auto", WinterGroundMode.fromId("white") == WinterGroundMode.AUTO, "");
+        check("a hand-edited 'Full' is a mode (the config's validator takes it)", WinterGroundMode.isId("Full") && WinterGroundMode.isId(" LIGHT ")
+                && WinterGroundMode.fromId("Full") == WinterGroundMode.FULL && WinterGroundMode.fromId("OFF") == WinterGroundMode.OFF, "");
+        check("an unknown word or none is no mode", !WinterGroundMode.isId("white") && !WinterGroundMode.isId(null) && WinterGroundMode.fromId(null) == WinterGroundMode.AUTO, "");
     }
 
     public static void main(final String[] args) {

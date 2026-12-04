@@ -41,7 +41,7 @@ public final class SeasonsClientConfig {
                         "full: natural ground, leaves and roofs. light: the natural ground only. off: nothing.",
                         "auto: full, but off when Serene Seasons is installed (that mod lays real snow in winter).")
                 .translation("com.colony_seasons.config.winter_ground")
-                .define("winterGround", DEFAULT_WINTER_GROUND, value -> value instanceof String id && WinterGroundMode.IDS.contains(id));
+                .define("winterGround", DEFAULT_WINTER_GROUND, value -> value instanceof String id && WinterGroundMode.isId(id));
         builder.pop();
         SPEC = builder.build();
     }

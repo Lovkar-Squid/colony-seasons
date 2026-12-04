@@ -1,6 +1,7 @@
 package me.lovkar.seasons.winter;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 /** The values of the client setting {@code winterGround}: how much of the world is drawn snowed over in winter. */
@@ -27,11 +28,19 @@ public enum WinterGroundMode {
         return id;
     }
 
-    /** The value with this id, or {@link #AUTO}. */
+    /** True when {@code id} names a mode, in any letter case ("Full" in a hand-edited file is as good as "full"). */
+    public static boolean isId(final String id) {
+        return id != null && IDS.contains(id.strip().toLowerCase(Locale.ROOT));
+    }
+
+    /** The value with this id (in any letter case), or {@link #AUTO}. */
     public static WinterGroundMode fromId(final String id) {
-        for (final WinterGroundMode mode : values()) {
-            if (mode.id.equals(id)) {
-                return mode;
+        if (id != null) {
+            final String wanted = id.strip().toLowerCase(Locale.ROOT);
+            for (final WinterGroundMode mode : values()) {
+                if (mode.id.equals(wanted)) {
+                    return mode;
+                }
             }
         }
         return AUTO;
