@@ -1,0 +1,11 @@
+{
+  "values": [
+    {
+      "id": "#minecolonies:pathblocks",
+      "required": false
+    },
+    "minecraft:dirt_path",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone"
+  ]
+}

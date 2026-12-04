@@ -1,5 +1,6 @@
 package me.lovkar.seasons;
 
+import me.lovkar.seasons.winter.WinterGroundMode;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -20,9 +21,12 @@ public final class SeasonsClientConfig {
     public static final String FILE = ColonySeasons.MODID + "-client.toml";
 
     public static final boolean DEFAULT_SHOW_CLOTHES = true;
+    /** One of {@link WinterGroundMode#IDS}. {@code auto} is {@code full}, or {@code off} next to Serene Seasons. */
+    public static final String DEFAULT_WINTER_GROUND = "auto";
 
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue SHOW_CLOTHES;
+    private static final ModConfigSpec.ConfigValue<String> WINTER_GROUND;
 
     static {
         final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -32,6 +36,12 @@ public final class SeasonsClientConfig {
                         "Winter Festival. false: they look as MineColonies draws them.")
                 .translation("com.colony_seasons.config.show_clothes")
                 .define("showClothes", DEFAULT_SHOW_CLOTHES);
+        WINTER_GROUND = builder
+                .comment("In winter and during the Winter Festival the ground is drawn as if it had snowed. No block changes.",
+                        "full: natural ground, leaves and roofs. light: the natural ground only. off: nothing.",
+                        "auto: full, but off when Serene Seasons is installed (that mod lays real snow in winter).")
+                .translation("com.colony_seasons.config.winter_ground")
+                .define("winterGround", DEFAULT_WINTER_GROUND, value -> value instanceof String id && WinterGroundMode.IDS.contains(id));
         builder.pop();
         SPEC = builder.build();
     }
@@ -39,7 +49,7 @@ public final class SeasonsClientConfig {
     private SeasonsClientConfig() {
     }
 
-    private static boolean read(final ModConfigSpec.BooleanValue value) {
+    private static <T> T read(final ModConfigSpec.ConfigValue<T> value) {
         if (!SPEC.isLoaded()) {
             return value.getDefault();
         }
@@ -53,5 +63,10 @@ public final class SeasonsClientConfig {
     /** Draw the winter clothes. */
     public static boolean showClothes() {
         return read(SHOW_CLOTHES);
+    }
+
+    /** How much of the world is drawn snowed over in winter, as the player set it ({@link WinterGroundMode#AUTO} included). */
+    public static WinterGroundMode winterGround() {
+        return WinterGroundMode.fromId(read(WINTER_GROUND));
     }
 }
