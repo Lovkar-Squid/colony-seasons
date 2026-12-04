@@ -4,6 +4,7 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import me.lovkar.seasons.ColonySeasons;
 import me.lovkar.seasons.block.FestivalTrunkBlock;
+import me.lovkar.seasons.block.LanternPostBlock;
 import me.lovkar.seasons.block.LanternStringBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.WallDecorationBlock;
@@ -369,7 +370,8 @@ public final class DecorPlacer {
         final Map<BlockPos, String> refused = new LinkedHashMap<>();
         int noStock = 0;
         for (final Slot slot : slots) {
-            final BlockState state = normalise(slot.state(), slot.pos());
+            // a Decorator's lantern post takes its light from the clock (0.3.0): one put up at night comes on lit
+            final BlockState state = StreetLamps.atPlacing(level, owner, normalise(slot.state(), slot.pos()));
             final String why = refusal(level, ledger, colony, slot.pos(), state, square, near);
             if (why != null) {
                 refused.put(slot.pos(), why);
@@ -404,7 +406,31 @@ public final class DecorPlacer {
             }
             placed.add(slot.pos());
         }
+        for (final BlockPos pos : placed) {
+            if (owner.kind() == DecorLedger.Kind.STREET && pos.equals(owner.pos()) && level.getBlockState(pos).getBlock() instanceof LanternPostBlock) {
+                StreetLamps.placed(level, pos);       // the post stands in this phase: a hand on it stays until the next dusk or dawn
+            }
+        }
         return new PlaceResult(List.copyOf(placed), Collections.unmodifiableMap(refused), noStock);
+    }
+
+    /**
+     * Sets the light of a listed block to {@code lit} where the world still holds exactly {@code recorded} (the removal
+     * rule's exact-state match): the clients are told and the light engine runs, no neighbour is re-shaped. Our blocks
+     * tell the ledger from {@code onRemove}; if the entry still differs from the world afterwards it is made to follow (a
+     * pure LIT change) or forgotten, so the ledger equals the world. Returns true when the block was switched.
+     */
+    static boolean switchLit(final ServerLevel level, final DecorLedger ledger, final BlockPos pos, final BlockState recorded, final boolean lit) {
+        if (!recorded.hasProperty(Lights.LIT) || recorded.getValue(Lights.LIT) == lit || level.getBlockState(pos) != recorded) {
+            return false;
+        }
+        level.setBlock(pos, recorded.setValue(Lights.LIT, lit), PLACE_FLAGS);
+        final BlockState after = level.getBlockState(pos);
+        final DecorLedger.Located listed = ledger.at(pos);
+        if (listed != null && listed.entry().state() != after) {
+            DecorLedger.blockChanged(level, pos, listed.entry().state(), after);
+        }
+        return true;
     }
 
     private static void refund(final Stock stock, final Item item) {

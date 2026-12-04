@@ -58,6 +58,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  *       a building's box covers it now; the street lights' group goes when {@code decorator.streetLights} is off. A mark
  *       whose loaded cell left its colony's claim goes itself too (Q7, H25), as the wand's removal takes it: its group
  *       down by the exact-state rule, a post's garlands with it, and the colony's count of marks one lower.</li>
+ *   <li>the Decorator's lantern posts (0.3.0): every {@link StreetLamps#INTERVAL} ticks per level, {@link StreetLamps#sweep}
+ *       lights the posts of the marked spots from dusk to dawn and puts them out by day, once per phase.</li>
  * </ul>
  * Events only enqueue; the queue is drained with {@code poll()} and never iterated.
  */
@@ -434,6 +436,7 @@ public final class DecorEvents {
         PieceLoader.clear();
         StreetLights.clear();
         StreetWork.clear();
+        StreetLamps.clear();
     }
 
     private static void onLevelTick(final LevelTickEvent.Post event) {
@@ -446,6 +449,9 @@ public final class DecorEvents {
         }
         if (time % SWEEP_INTERVAL == 0) {
             sweep(level);
+        }
+        if (time % StreetLamps.INTERVAL == 0) {
+            StreetLamps.sweep(level);
         }
     }
 

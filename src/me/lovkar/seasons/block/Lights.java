@@ -20,7 +20,8 @@ import java.util.function.ToIntFunction;
  * the two stars), how much light each gives, and switching it.
  *
  * <p>Code that places a light (the Decorator, the tree) sets {@code lit} itself; the block's default state is off.
- * A player's own light comes on when it is placed, and a right-click with an empty main hand switches it (with
+ * The tree's lighting switches the decorations on; the Decorator's lantern posts are lit by the clock instead
+ * ({@link me.lovkar.seasons.decor.StreetLamps}). A player's own light comes on when it is placed, and a right-click with an empty main hand switches it (with
  * something in the hand the click places or uses that item as usual, so a tree can be built from ornament leaves
  * without switching every block it is clicked against).</p>
  */

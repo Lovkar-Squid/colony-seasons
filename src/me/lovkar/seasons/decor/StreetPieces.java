@@ -23,7 +23,8 @@ import java.util.List;
  * <ul>
  *   <li>a snowman (A or B) and a planter: the mark's cell;</li>
  *   <li>the festive lantern post: the mark's cell (the lower half) and the one above it (the upper half, the crook and
- *       its lantern), both facing the mark's way, unlit (the tree's lighting or a hand switches them on);</li>
+ *       its lantern), both facing the mark's way, lit when put up at night and unlit by day; from then on
+ *       {@link StreetLamps} lights them from dusk to dawn (a hand switches one until the next dusk or dawn);</li>
  *   <li>a garland: the line of cells from the mark's first to its last span cell, at the posts' y + 1;</li>
  *   <li>the planter: the in-game season's block, the same table as the Town Square's planters
  *       (tools/square_hut.py TOUCHES): flowering azalea leaves in spring, azalea leaves in summer, a pumpkin in autumn,

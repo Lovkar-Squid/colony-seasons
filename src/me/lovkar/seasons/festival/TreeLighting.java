@@ -12,6 +12,7 @@ import me.lovkar.seasons.decor.DecorLedger;
 import me.lovkar.seasons.decor.DecorPhase;
 import me.lovkar.seasons.decor.DecorWork;
 import me.lovkar.seasons.decor.Squares;
+import me.lovkar.seasons.decor.StreetLamps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +28,8 @@ import java.util.Map;
  * Lighting the tree (design 5, winter season). When the Decorator has put up the tree itself at the festival marker
  * (its trunk, leaves and star; what stands round it may still be open), the colony's players are told once; a right-click on any block of the tree (not the gift pile, which hands out gifts,
  * nor the firework crate) lights every light the decoration ledger lists for that colony, the ornaments, the star
- * and the strings on the buildings, with a chime and a few rockets. If nobody does within
+ * and the strings on the buildings (not the lantern posts of the wand's marks, which light by the clock,
+ * {@link StreetLamps}), with a chime and a few rockets. If nobody does within
  * {@link #DECORATOR_AFTER_DAYS} game days, the Decorator lights it. While the window lasts, lights the Decorator puts
  * back later (tending, a new building) are switched on too.
  *
@@ -193,7 +195,7 @@ public final class TreeLighting {
 
     /**
      * Switches on every unlit light the ledger lists for the colony whose chunk is loaded and whose block is still
-     * exactly the recorded one. The block tells the ledger from {@code onRemove}; if the entry still differs from the
+     * exactly the recorded one, except the lantern posts of the street marks ({@link StreetLamps}: dusk to dawn). The block tells the ledger from {@code onRemove}; if the entry still differs from the
      * world afterwards, it is made to follow (a pure LIT change) or forgotten, so the ledger always equals the world.
      */
     static int switchOn(final ServerLevel level, final DecorLedger ledger, final int colony) {
@@ -201,8 +203,9 @@ public final class TreeLighting {
         for (final Map.Entry<BlockPos, DecorLedger.Entry> e : ledger.entries(colony).entrySet()) {
             final BlockPos pos = e.getKey();
             final BlockState recorded = e.getValue().state();
-            if (!isLight(recorded) || recorded.getValue(Lights.LIT) || !level.hasChunkAt(pos) || level.getBlockState(pos) != recorded) {
-                continue;
+            if (!isLight(recorded) || recorded.getValue(Lights.LIT) || !level.hasChunkAt(pos) || level.getBlockState(pos) != recorded
+                    || StreetLamps.isStreetPost(ledger, pos, recorded)) {
+                continue;                             // the Decorator's lantern posts light by the clock, not with the tree (0.3.0)
             }
             // the clients are told and the light engine runs, but no neighbour is re-shaped: a vanilla leaf of the tree
             // never re-reads its distance (it is not ours to tell the ledger), and both halves of the large star are
