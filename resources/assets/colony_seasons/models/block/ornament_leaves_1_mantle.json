@@ -2,9 +2,9 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout_mipped",
   "textures": {
-    "leaves": "minecraft:block/spruce_leaves",
+    "leaves": "colony_seasons:block/mantle_leaves",
     "all": "colony_seasons:block/ornament_leaves_1_mantle",
-    "particle": "minecraft:block/spruce_leaves"
+    "particle": "colony_seasons:block/mantle_leaves"
   },
   "elements": [
     {
@@ -27,8 +27,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "down",
-          "tintindex": 0
+          "cullface": "down"
         },
         "up": {
           "uv": [
@@ -38,8 +37,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "up",
-          "tintindex": 0
+          "cullface": "up"
         },
         "north": {
           "uv": [
@@ -49,8 +47,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "north",
-          "tintindex": 0
+          "cullface": "north"
         },
         "south": {
           "uv": [
@@ -60,8 +57,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "south",
-          "tintindex": 0
+          "cullface": "south"
         },
         "west": {
           "uv": [
@@ -71,8 +67,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "west",
-          "tintindex": 0
+          "cullface": "west"
         },
         "east": {
           "uv": [
@@ -82,8 +77,7 @@
             16
           ],
           "texture": "#leaves",
-          "cullface": "east",
-          "tintindex": 0
+          "cullface": "east"
         }
       }
     },

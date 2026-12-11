@@ -6,7 +6,7 @@ Output: resources/assets/colony_seasons/{textures/block,textures/item,models/blo
 The files are committed; run this again after changing a drawing and look at the result (tools/render_decor.py).
 
 0.4.0 (supporter looks, chunk S2): styles.py runs last. It reads the Classic textures and models written just before,
-writes the styled ones (PLACEHOLDER recolours until chunk S3) and writes the blockstates of the styled blocks again with
+writes the styled ones (chunk S3: the design's looks, see styles.py) and writes the blockstates of the styled blocks again with
 every look in the key, so a blockstate written by walls.py, tree.py or floor.py for a styled block is replaced.
 """
 import os

@@ -4,10 +4,10 @@
       "model": "colony_seasons:block/festival_needles"
     },
     "finish=gold": {
-      "model": "colony_seasons:block/festival_needles"
+      "model": "colony_seasons:block/festival_needles_gold"
     },
     "finish=mantle": {
-      "model": "colony_seasons:block/festival_needles"
+      "model": "colony_seasons:block/festival_needles_mantle"
     }
   }
 }

@@ -221,6 +221,8 @@ def star_elements(img, tex, canvas, x_off, y_top, rows_from=0, rows_to=None, max
                 part.putpixel((x, y), img.getpixel((x, y)))
                 if all(solid(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     core.putpixel((x, y), (255, 255, 255, 255))
+    if part.getbbox() is None:
+        return []
     bx0, by0, bx1, by1 = part.getbbox()
     ox, oy = next((x, y) for y in range(h) for x in range(w) if img.getpixel((x, y))[3])   # an outline texel
     wall = {"uv": [ox * s, oy * s, (ox + 1) * s, (oy + 1) * s], "texture": tex}
@@ -246,30 +248,49 @@ def star_model(name, tex_name, els, lit):
     block_model(name, textures, round_floats([glowing(e) for e in els] if lit else els), CUTOUT)
 
 
+def star_blocks(sfx, small, large):
+    """The models of one star drawing (small: 16 px, large: 32 px canvas), named with the look's suffix ('' for the
+    Classic star, '_shape_1' ...): tree_star{sfx}[_lit] and large_star_{lower,upper}{sfx}[_lit], each lit model with
+    glowing elements. The textures are saved by the caller. Returns (elements of the small star, of the large one).
+
+    The large drawing rests on the floor of the lower block (its lowest texel row at model y 0), the way the Classic
+    star does; the rows that fall above the lower block's top make the upper block's part (the Classic star's 11
+    rows). A drawing no taller than the lower block would leave the upper block empty (a lit model must glow, and
+    every half must have a model), so it is lifted by one texel row: its top row is then the upper block's one row."""
+    els = star_elements(small, "#star", 16, 0, 16)
+    tex_small = "tree_star" + sfx
+    star_model("tree_star" + sfx, tex_small, els, False)
+    star_model("tree_star" + sfx + "_lit", tex_small, els, True)
+    rows = [y for y in range(large.height) for x in range(large.width) if large.getpixel((x, y))[3]]
+    y_top = max(max(rows) + 1, min(rows) + 17)
+    split = y_top - 16
+    lower = star_elements(large, "#star", 32, -8, y_top, rows_from=split)
+    upper = star_elements(large, "#star", 32, -8, split, rows_from=0, rows_to=split)
+    for half, part in (("lower", lower), ("upper", upper)):
+        assert part, f"large star {sfx or 'classic'}: no pixels in the {half} block"
+        star_model(f"large_star_{half}{sfx}", "large_star" + sfx, part, False)
+        star_model(f"large_star_{half}{sfx}_lit", "large_star" + sfx, part, True)
+    return len(els), len(lower) + len(upper)
+
+
 def tree_star():
     img = from_grid(STAR, STAR_PAL)
     save_tex(img, "tree_star")
     # sprite row 14 (its lowest) sits 1 px above the block floor: top edge at model y 16
-    els = star_elements(img, "#star", 16, 0, 16)
-    star_model("tree_star", "tree_star", els, False)
-    star_model("tree_star_lit", "tree_star", els, True)
+    small_n, _ = star_blocks("", img, from_grid(fix_width(STAR_L, 32), STAR_PAL, size=32))
     write_json(STATES, "tree_star", {"variants": {
         "lit=false": {"model": ref("tree_star")}, "lit=true": {"model": ref("tree_star_lit")}}})
     item_generated("tree_star", ref("tree_star"))
-    return img, len(els)
+    return img, small_n
 
 
 def large_star():
     big = from_grid(fix_width(STAR_L, 32), STAR_PAL, size=32)
     save_tex(big, "large_star")
     # the 32 px canvas is centred on the block (x -8..24) as in the design; its top edge is at model y 27, 1 px
-    # higher than the design's, so the lowest points rest on the floor of the block instead of 1 px inside the
-    # leaves below. Canvas rows 0..10 fall into the upper block (model y 16..27 -> 0..11 there), 11.. the lower.
-    lower = star_elements(big, "#star", 32, -8, 27, rows_from=11)
-    upper = star_elements(big, "#star", 32, -8, 11, rows_from=0, rows_to=11)
-    for half, els in (("lower", lower), ("upper", upper)):
-        star_model(f"large_star_{half}", "large_star", els, False)
-        star_model(f"large_star_{half}_lit", "large_star", els, True)
+    # higher than the design's, so the lowest points rest on the floor of the block instead of 1 px inside the leaves
+    # below. Canvas rows 0..10 fall into the upper block (model y 16..27 -> 0..11 there).
+    _, large_n = star_blocks("", from_grid(STAR, STAR_PAL), big)
     write_json(STATES, "large_star", {"variants": {
         f"half={h},lit={lit}": {"model": ref(f"large_star_{h}" + ("_lit" if lit == "true" else ""))}
         for h in ("lower", "upper") for lit in ("false", "true")}})
@@ -280,7 +301,7 @@ def large_star():
     overlay(icon, [".h.", "hlh", ".h."], spark, 13, 9)
     save_tex(icon, "large_star", ITEM_TEX)
     item_generated("large_star", ref("large_star", "item"))
-    return big, len(lower) + len(upper)
+    return big, large_n
 
 
 # ------------------------------------------------------------------ the trunk

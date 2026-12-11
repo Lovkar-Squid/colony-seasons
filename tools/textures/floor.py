@@ -113,15 +113,22 @@ TUBE_HEIGHTS = ((5, 6, 4), (6, 4, 5), (4, 5, 6))
 TUBE_AT = (3, 7, 11)
 
 
-def firework_crate():
+def crate_side_tex(wood=WOOD):
     side = blank()
-    overlay(side, CRATE_SIDE, WOOD, 1, 7)
-    save_tex(side, "firework_crate_side")
+    overlay(side, CRATE_SIDE, wood, 1, 7)
+    return side
+
+
+def crate_top_tex(straw=STRAW):
     top = blank()
-    overlay(top, crate_top_rows(), STRAW, 1, 1)
-    save_tex(top, "firework_crate_top")
+    overlay(top, crate_top_rows(), straw, 1, 1)
+    return top
+
+
+def tube_tex(styles=TUBE_STYLES):
+    """The rocket paper: one two-pixel column pair per style (light, base, band, cap)."""
     tube = blank()
-    for i, (light, base, band, cap) in enumerate(TUBE_STYLES):
+    for i, (light, base, band, cap) in enumerate(styles):
         x = 2 * i
         for y in range(2):
             tube.putpixel((x, y), hexc(cap))
@@ -130,7 +137,14 @@ def firework_crate():
             c = band if y == 7 else None
             tube.putpixel((x, y), hexc(c or light))
             tube.putpixel((x + 1, y), hexc(c or base))
-    save_tex(tube, "firework_tube")
+    return tube
+
+
+def firework_crate():
+    side = crate_side_tex()
+    save_tex(side, "firework_crate_side")
+    save_tex(crate_top_tex(), "firework_crate_top")
+    save_tex(tube_tex(), "firework_tube")
     sides = {d: {"uv": [1, 7, 15, 16], "texture": "#side"} for d in ("north", "south", "east", "west")}
     els = [{"from": [1, 0, 1], "to": [15, 9, 15],
             "faces": dict(sides, up={"uv": [1, 1, 15, 15], "texture": "#top"},
