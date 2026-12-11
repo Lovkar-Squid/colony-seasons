@@ -2,11 +2,14 @@ package me.lovkar.seasons.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -68,6 +71,20 @@ public class FestivalNeedlesBlock extends Block {
     @Override
     protected boolean isRandomlyTicking(final @NotNull BlockState state) {
         return false;
+    }
+
+    /** Burns like the spruce leaves it stands for (cosmetic only: a Mantle tree burns as a Classic one does). */
+    @Override
+    public int getFlammability(final @NotNull BlockState state, final @NotNull BlockGetter level, final @NotNull BlockPos pos,
+                               final @NotNull Direction direction) {
+        return Blocks.SPRUCE_LEAVES.defaultBlockState().getFlammability(level, pos, direction);
+    }
+
+    /** Spreads fire like the spruce leaves it stands for. */
+    @Override
+    public int getFireSpreadSpeed(final @NotNull BlockState state, final @NotNull BlockGetter level, final @NotNull BlockPos pos,
+                                  final @NotNull Direction direction) {
+        return Blocks.SPRUCE_LEAVES.defaultBlockState().getFireSpreadSpeed(level, pos, direction);
     }
 
     /** Pick-block: the spruce leaves it stands for (the block has no item). */

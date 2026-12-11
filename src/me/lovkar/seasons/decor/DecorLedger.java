@@ -946,7 +946,9 @@ public final class DecorLedger extends SavedData {
             return;
         }
         if (at.entry().state() == now) {
-            return;                                   // restyled: the entry was restated to this state before it was set
+            // restyled: DecorPlacer.restyle restated the entry to this state before it set the block. A player can never
+            // make this case with a state that was not recorded already, so the take-down rule is unchanged.
+            return;
         }
         if (at.entry().state() == old && onlyLitDiffers(old, now)) {
             ledger.litChanged(pos, now);

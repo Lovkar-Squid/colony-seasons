@@ -61,10 +61,12 @@ public final class SeasonsBlocks {
     /**
      * The festival tree's needles in a supporter look (0.4.0, S2): the Decorator puts it in place of the tree's spruce
      * leaves in a Mantle colony. No item, no recipe and not in {@link #ALL}; it costs and drops spruce leaves. The same
-     * properties as the ornament leaves (a full leaf cube with collision, no light of its own).
+     * properties as the ornament leaves (a full leaf cube with collision, no light of its own), and like the spruce
+     * leaves it stands for it catches fire from lava and a piston breaks it (cosmetic only: a Mantle tree behaves as a
+     * Classic one; its flammability is in {@link FestivalNeedlesBlock}).
      */
     public static final DeferredBlock<FestivalNeedlesBlock> FESTIVAL_NEEDLES = ColonySeasons.BLOCKS.register("festival_needles",
-            () -> new FestivalNeedlesBlock(leaves()));
+            () -> new FestivalNeedlesBlock(leaves().ignitedByLava().pushReaction(PushReaction.DESTROY)));
 
     // ---- on the square
     public static final DeferredBlock<GiftPileBlock> GIFT_PILE = ColonySeasons.BLOCKS.register("gift_pile",

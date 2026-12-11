@@ -85,7 +85,7 @@ import java.util.UUID;
  *   <li>0.4.0, supporter looks (chunk S2): a block placed by hand is Classic (style, finish and shape); every styled state
  *       drops the plain item; the festival needles (a Mantle tree's spruce leaves) have no item, every state a variant,
  *       the leaves and hoe tags, no decay, a full leaf cube, spruce leaves to shears and to silk touch and nothing by hand,
- *       spruce leaves on pick-block.</li>
+ *       spruce leaves on pick-block, fire, lava and pistons as for spruce leaves.</li>
  * </ul>
  * Prints "[csblocks] CHECK ..." lines and "[csblocks] RESULT csblocks: PASS|FAIL", then halts. The words "error"
  * and "exception" stay out of the details: the rig takes such a line for a failure.
@@ -631,6 +631,15 @@ public class CsBlocks {
                 && !placed.hasProperty(BlockStateProperties.PERSISTENT) && !placed.hasProperty(BlockStateProperties.WATERLOGGED),
                 placed.getProperties().toString());
         check("festival_needles: pick-block gives spruce leaves", needles.getCloneItemStack(level, at, placed).is(Items.SPRUCE_LEAVES), "");
+        // cosmetic only: fire, lava and pistons treat a Mantle tree's needles as the Classic tree's spruce leaves
+        final BlockState spruce = Blocks.SPRUCE_LEAVES.defaultBlockState();
+        check("festival_needles: burns, catches lava and breaks on a piston like spruce leaves",
+                placed.isFlammable(level, at, Direction.UP) && placed.getFlammability(level, at, Direction.UP) == spruce.getFlammability(level, at, Direction.UP)
+                        && placed.getFireSpreadSpeed(level, at, Direction.UP) == spruce.getFireSpreadSpeed(level, at, Direction.UP)
+                        && placed.ignitedByLava() == spruce.ignitedByLava() && placed.getPistonPushReaction() == spruce.getPistonPushReaction(),
+                "flammability " + placed.getFlammability(level, at, Direction.UP) + "/" + spruce.getFlammability(level, at, Direction.UP)
+                        + ", spread " + placed.getFireSpreadSpeed(level, at, Direction.UP) + "/" + spruce.getFireSpreadSpeed(level, at, Direction.UP)
+                        + ", lava " + placed.ignitedByLava() + ", piston " + placed.getPistonPushReaction() + "/" + spruce.getPistonPushReaction());
         final ItemStack shears = new ItemStack(Items.SHEARS);
         final ItemStack silk = new ItemStack(Items.DIAMOND_HOE);
         silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
