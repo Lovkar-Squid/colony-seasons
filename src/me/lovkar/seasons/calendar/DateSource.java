@@ -80,4 +80,13 @@ public interface DateSource {
             return ZoneId.systemDefault();
         }
     }
+
+    /**
+     * The real clock in milliseconds, for spans of real time only, never for a date (0.4.0: the supporter list's
+     * refresh every 10 minutes and the supporter looks' start grace). Kept here so this file stays the one place that
+     * reads the clock.
+     */
+    static long wallMillis() {
+        return System.currentTimeMillis();
+    }
 }

@@ -91,6 +91,9 @@ public class ColonySeasons {
         me.lovkar.seasons.effects.Effects.register();
         // 0.2.0, Q11: the Decorator's wand shows its holder the colony's marks
         me.lovkar.seasons.item.WandSync.register();
+        // 0.4.0, S1: the supporter list (server only, off the game thread) and the looks' start grace and saved choices
+        me.lovkar.seasons.supporters.Supporters.register();
+        me.lovkar.seasons.styles.SupporterStyles.register();
         SeasonsCommands.register();
 
         LOGGER.info("Colony Seasons {} loaded", version(container));

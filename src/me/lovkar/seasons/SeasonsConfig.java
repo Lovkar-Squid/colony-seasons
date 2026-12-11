@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 /**
  * The server config, {@code colony_seasons-server.toml}: what a server owner can tune about the
  * calendar, the festivals, the Decorator, the festival events, the (all off by default) effects
- * on the game and the welcome line with the links.
+ * on the game, the welcome line with the links, the other mods it works with and the supporter looks.
  *
  * <p>It is a SERVER config on purpose: the numbers decide what happens in the world, so they belong
  * to the world's owner and NeoForge sends them to every client that joins.</p>
@@ -88,6 +88,13 @@ public final class SeasonsConfig {
     /** The one chat line with the Discord and Patreon links, the first time a player joins (links/Welcome). */
     public static final boolean DEFAULT_SHOW_WELCOME = true;
 
+    // supporters (0.4.0, chunk S1)
+    /**
+     * The server reads Lovkar's public supporter list and colonies whose owner supports his mods may choose cosmetic
+     * decoration looks in the Decorator's Style tab (me.lovkar.seasons.supporters, me.lovkar.seasons.styles).
+     */
+    public static final boolean DEFAULT_SUPPORTER_LOOKS = true;
+
     /** The values the enumerated keys accept. */
     public static final List<String> START_SEASONS = List.of("auto", "spring", "summer", "autumn", "winter");
     public static final List<String> WHO_COMES = List.of("everyone_once_a_day", "off_duty", "everyone");
@@ -134,6 +141,8 @@ public final class SeasonsConfig {
     private static final ModConfigSpec.DoubleValue WINTER_FOOD_NEED_FACTOR;
 
     private static final ModConfigSpec.BooleanValue SHOW_WELCOME;
+
+    private static final ModConfigSpec.BooleanValue SUPPORTER_LOOKS;
 
     static {
         final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -256,6 +265,15 @@ public final class SeasonsConfig {
                         "stalls on festival days that pay the colony's Trade Post balance, up to one Trade Coin per stall per day.",
                         "false: the stalls and the payments are off. Without Trade Post this key does nothing.")
                 .define("tradePostBridge", DEFAULT_TRADE_POST_BRIDGE);
+        builder.pop();
+
+        builder.comment("Supporter looks: cosmetic decoration looks for colonies whose owner supports Lovkar's mods.").push("supporters");
+        SUPPORTER_LOOKS = builder
+                .comment("true: the server reads Lovkar's public supporter list (https://supporters.lovkarsquid.com, salted hashes, no names)",
+                        "every 10 minutes, and a colony whose owner supports his mods may choose cosmetic decoration looks in the Decorator's",
+                        "Style tab. The looks change nothing but how the decorations look. false: nothing is read and every colony shows the",
+                        "Classic look; the choices are kept.")
+                .define("supporterLooks", DEFAULT_SUPPORTER_LOOKS);
         builder.pop();
 
         SPEC = builder.build();
@@ -488,5 +506,15 @@ public final class SeasonsConfig {
     /** The welcome line with the links (links/Welcome). */
     public static boolean showWelcome() {
         return read(SHOW_WELCOME);
+    }
+
+    // supporters
+
+    /**
+     * Whether the supporter looks are on (0.4.0): the server reads the supporter list and a colony's look follows its
+     * choice; off, nothing is read and every colony is Classic (the choices are kept).
+     */
+    public static boolean supporterLooks() {
+        return read(SUPPORTER_LOOKS);
     }
 }

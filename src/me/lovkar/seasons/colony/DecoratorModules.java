@@ -57,6 +57,14 @@ public final class DecoratorModules {
     public static final BuildingEntry.ModuleProducer<DecoratorStorageModule, DecoratorStorageModuleView> STORAGE =
             new BuildingEntry.ModuleProducer<>("decorator_storage", DecoratorStorageModule::new, () -> DecoratorStorageModuleView::new);
 
+    /**
+     * The Workshop's Style tab (0.4.0, S1): the colony's supporter look for its decorations, cosmetic only. It keeps nothing
+     * of its own (the choice lives in the level's StyleData), so a Workshop from 0.3.0 gets it on load with nothing to
+     * read (client view: {@link DecoratorStyleModuleView}).
+     */
+    public static final BuildingEntry.ModuleProducer<DecoratorStyleModule, DecoratorStyleModuleView> STYLE =
+            new BuildingEntry.ModuleProducer<>("decorator_style", DecoratorStyleModule::new, () -> DecoratorStyleModuleView::new);
+
     private DecoratorModules() {
     }
 }

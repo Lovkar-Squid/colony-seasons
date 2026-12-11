@@ -51,3 +51,6 @@
 
 [compat]
 	tradePostBridge = false
+
+[supporters]
+	supporterLooks = false
