@@ -1,10 +1,46 @@
 {
   "variants": {
-    "lit=false": {
+    "lit=false,style=classic": {
       "model": "colony_seasons:block/tinsel_leaves"
     },
-    "lit=true": {
+    "lit=true,style=classic": {
       "model": "colony_seasons:block/tinsel_leaves_lit"
+    },
+    "lit=false,style=palette_1": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_1"
+    },
+    "lit=true,style=palette_1": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_1_lit"
+    },
+    "lit=false,style=palette_2": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_2"
+    },
+    "lit=true,style=palette_2": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_2_lit"
+    },
+    "lit=false,style=palette_3": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_3"
+    },
+    "lit=true,style=palette_3": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_3_lit"
+    },
+    "lit=false,style=palette_4": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_4"
+    },
+    "lit=true,style=palette_4": {
+      "model": "colony_seasons:block/tinsel_leaves_palette_4_lit"
+    },
+    "lit=false,style=gold": {
+      "model": "colony_seasons:block/tinsel_leaves_gold"
+    },
+    "lit=true,style=gold": {
+      "model": "colony_seasons:block/tinsel_leaves_gold_lit"
+    },
+    "lit=false,style=mantle": {
+      "model": "colony_seasons:block/tinsel_leaves_mantle"
+    },
+    "lit=true,style=mantle": {
+      "model": "colony_seasons:block/tinsel_leaves_mantle_lit"
     }
   }
 }

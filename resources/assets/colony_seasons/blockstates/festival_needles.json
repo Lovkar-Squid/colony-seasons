@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "finish=classic": {
+      "model": "colony_seasons:block/festival_needles"
+    },
+    "finish=gold": {
+      "model": "colony_seasons:block/festival_needles"
+    },
+    "finish=mantle": {
+      "model": "colony_seasons:block/festival_needles"
+    }
+  }
+}

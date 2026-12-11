@@ -58,6 +58,13 @@ public final class SeasonsBlocks {
      */
     public static final DeferredBlock<FestivalTrunkBlock> FESTIVAL_TRUNK = ColonySeasons.BLOCKS.register("festival_trunk",
             () -> new FestivalTrunkBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)));
+    /**
+     * The festival tree's needles in a supporter look (0.4.0, S2): the Decorator puts it in place of the tree's spruce
+     * leaves in a Mantle colony. No item, no recipe and not in {@link #ALL}; it costs and drops spruce leaves. The same
+     * properties as the ornament leaves (a full leaf cube with collision, no light of its own).
+     */
+    public static final DeferredBlock<FestivalNeedlesBlock> FESTIVAL_NEEDLES = ColonySeasons.BLOCKS.register("festival_needles",
+            () -> new FestivalNeedlesBlock(leaves()));
 
     // ---- on the square
     public static final DeferredBlock<GiftPileBlock> GIFT_PILE = ColonySeasons.BLOCKS.register("gift_pile",

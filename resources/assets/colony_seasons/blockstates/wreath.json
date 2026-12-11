@@ -1,18 +1,108 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,style=classic": {
       "model": "colony_seasons:block/wreath"
     },
-    "facing=east": {
+    "facing=east,style=classic": {
       "model": "colony_seasons:block/wreath",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,style=classic": {
       "model": "colony_seasons:block/wreath",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,style=classic": {
       "model": "colony_seasons:block/wreath",
+      "y": 270
+    },
+    "facing=north,style=palette_1": {
+      "model": "colony_seasons:block/wreath_palette_1"
+    },
+    "facing=east,style=palette_1": {
+      "model": "colony_seasons:block/wreath_palette_1",
+      "y": 90
+    },
+    "facing=south,style=palette_1": {
+      "model": "colony_seasons:block/wreath_palette_1",
+      "y": 180
+    },
+    "facing=west,style=palette_1": {
+      "model": "colony_seasons:block/wreath_palette_1",
+      "y": 270
+    },
+    "facing=north,style=palette_2": {
+      "model": "colony_seasons:block/wreath_palette_2"
+    },
+    "facing=east,style=palette_2": {
+      "model": "colony_seasons:block/wreath_palette_2",
+      "y": 90
+    },
+    "facing=south,style=palette_2": {
+      "model": "colony_seasons:block/wreath_palette_2",
+      "y": 180
+    },
+    "facing=west,style=palette_2": {
+      "model": "colony_seasons:block/wreath_palette_2",
+      "y": 270
+    },
+    "facing=north,style=palette_3": {
+      "model": "colony_seasons:block/wreath_palette_3"
+    },
+    "facing=east,style=palette_3": {
+      "model": "colony_seasons:block/wreath_palette_3",
+      "y": 90
+    },
+    "facing=south,style=palette_3": {
+      "model": "colony_seasons:block/wreath_palette_3",
+      "y": 180
+    },
+    "facing=west,style=palette_3": {
+      "model": "colony_seasons:block/wreath_palette_3",
+      "y": 270
+    },
+    "facing=north,style=palette_4": {
+      "model": "colony_seasons:block/wreath_palette_4"
+    },
+    "facing=east,style=palette_4": {
+      "model": "colony_seasons:block/wreath_palette_4",
+      "y": 90
+    },
+    "facing=south,style=palette_4": {
+      "model": "colony_seasons:block/wreath_palette_4",
+      "y": 180
+    },
+    "facing=west,style=palette_4": {
+      "model": "colony_seasons:block/wreath_palette_4",
+      "y": 270
+    },
+    "facing=north,style=gold": {
+      "model": "colony_seasons:block/wreath_gold"
+    },
+    "facing=east,style=gold": {
+      "model": "colony_seasons:block/wreath_gold",
+      "y": 90
+    },
+    "facing=south,style=gold": {
+      "model": "colony_seasons:block/wreath_gold",
+      "y": 180
+    },
+    "facing=west,style=gold": {
+      "model": "colony_seasons:block/wreath_gold",
+      "y": 270
+    },
+    "facing=north,style=mantle": {
+      "model": "colony_seasons:block/wreath_mantle"
+    },
+    "facing=east,style=mantle": {
+      "model": "colony_seasons:block/wreath_mantle",
+      "y": 90
+    },
+    "facing=south,style=mantle": {
+      "model": "colony_seasons:block/wreath_mantle",
+      "y": 180
+    },
+    "facing=west,style=mantle": {
+      "model": "colony_seasons:block/wreath_mantle",
       "y": 270
     }
   }
