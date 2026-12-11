@@ -183,8 +183,11 @@ def leaf_problems():
         sw, sh, spruce = png_rgba(jar.read("assets/minecraft/textures/block/spruce_leaves.png"))
     tinted = [[(r * EVERGREEN[0] // 255, g * EVERGREEN[1] // 255, b * EVERGREEN[2] // 255, a) for (r, g, b, a) in row]
               for row in spruce]
-    for name in LEAF_TEXTURES:
+    # the festival needles' own textures (0.4.0) are checked the same way: no copied Mojang pixels there either
+    for name in LEAF_TEXTURES + ["gold_leaves", "mantle_leaves"]:
         path = os.path.join(RES, "assets", "colony_seasons", "textures", "block", name + ".png")
+        if not os.path.exists(path):
+            continue
         with open(path, "rb") as f:
             w, h, img = png_rgba(f.read())
         same = 0

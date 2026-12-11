@@ -260,10 +260,12 @@ TITAN_TINSEL = [
 
 # ------------------------------------------------------------------ the needles (festival_needles)
 # The 16 x 16 layout of the game's spruce-leaf texture (its alpha and its six grey levels, a lightest to f darkest),
-# the layout the design's Mantle needles use. Mantle's six tones are the design's; Gold's greens are exactly what the
-# game's spruce-leaf tint (#619961 on the six greys) gives, so a gilded needle cube sits next to the tinted spruce
-# leaves of the ornament blocks without a seam. The gilded tips are drawn here (the design left the plain needles
-# green): a bright pixel over a darker one, the way the design gilds the ornament blocks, at eight hand-placed spots.
+# the layout the design's Mantle needles use. Mantle's six tones are the design's; Gold's four greens are hand-picked
+# close to what the game's spruce-leaf tint (#619961) gives on the six greys, so a gilded needle cube sits next to the
+# tinted spruce leaves of the ornament blocks without a visible seam, but none of them is a tinted or raw spruce-leaf
+# pixel (owner, 20 Nov: no copied Mojang pixels; tools/check_models.py checks it). Four greens and the two gold tones
+# are the pipeline's 4-6 colours. The gilded tips are drawn here (the design left the plain needles green): a bright
+# pixel over a darker one, the way the design gilds the ornament blocks, at eight hand-placed spots.
 NEEDLE_GRID = [
     "c.cec.ab.c.b..ca",
     "db.c.bb.fcf.bada",
@@ -283,8 +285,7 @@ NEEDLE_GRID = [
     "f.bfadadcec.b.fc",
 ]
 MANTLE_NEEDLE_PAL = {"a": "#18493c", "b": "#154236", "c": "#10362c", "d": "#0a241e", "e": "#081f1a", "f": "#04120f"}
-SPRUCE_TINT = (97, 153, 97)                      # FoliageColor.getEvergreenColor(): #619961
-SPRUCE_GREYS = {"a": 154, "b": 152, "c": 138, "d": 85, "e": 79, "f": 66}
+GOLD_NEEDLE_PAL = {"a": "#3c5d3a", "b": "#3c5d3a", "c": "#335136", "d": "#223521", "e": "#223521", "f": "#1a2a1b"}
 GILD_TIPS = ((3, 1), (11, 2), (12, 6), (7, 6), (2, 10), (11, 10), (6, 13), (15, 14))   # tip pixel; the pixel below is the shade
 TIP, TIP_SHADE = "#f7d055", "#b27418"
 
@@ -294,8 +295,7 @@ def mantle_leaves():
 
 
 def gold_leaves():
-    pal = {k: "#%02x%02x%02x" % tuple(round(c * SPRUCE_GREYS[k] / 255) for c in SPRUCE_TINT) for k in SPRUCE_GREYS}
-    img = from_grid(NEEDLE_GRID, pal)
+    img = from_grid(NEEDLE_GRID, GOLD_NEEDLE_PAL)
     for x, y in GILD_TIPS:
         assert img.getpixel((x, y))[3] and img.getpixel((x, y + 1))[3], (x, y)
         img.putpixel((x, y), hexc(TIP))
