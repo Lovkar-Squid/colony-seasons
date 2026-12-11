@@ -17,6 +17,7 @@ import me.lovkar.seasons.colony.DecoratorSetup;
 import me.lovkar.seasons.colony.DecoratorStyleModule;
 import me.lovkar.seasons.colony.DecoratorStyleModuleView;
 import me.lovkar.seasons.decor.DecorEvents;
+import me.lovkar.seasons.decor.StyleSweep;
 import me.lovkar.seasons.network.ChooseStylePayload;
 import me.lovkar.seasons.network.ChooseStylePayload.Result;
 import me.lovkar.seasons.styles.Choice;
@@ -84,7 +85,10 @@ import java.util.UUID;
  *   <li>{@code restart-save} then {@code restart-load} (tools/restart.sh): the choice and the look shown survive a
  *       restart, an unknown id is kept (also through a save after it), a file of a newer version (written here by hand
  *       on top of the saved one) reads with one warning, and the row of a colony that does not exist is dropped.</li>
+ *   <li>{@code place} and {@code restyle} (chunk S2, {@link StyleBlocks}): the looks on the blocks; new pieces go up in
+ *       the colony's look, pieces already up are restyled through the ledger.</li>
  * </ul>
+ * In the S1 modes the restyle sweep is held ({@link StyleSweep#holdForTests}): they write the look shown by hand.
  * Prints "[csstyles] CHECK ...: OK|FAIL" lines and "[csstyles] RESULT csstyles: PASS|FAIL", then halts. The words
  * "error" and "exception" stay out of the details: the rig takes such a line for a failure.
  */
@@ -111,17 +115,17 @@ public class CsStyles {
     private String mode = "";
     private long setupNanos;
 
-    private MinecraftServer server;
-    private ServerLevel level;
-    private ServerPlayer owner;
+    MinecraftServer server;
+    ServerLevel level;
+    ServerPlayer owner;
     private ServerPlayer stranger;
     private ServerPlayer officer;
-    private IColony colony;
-    private BlockPos center;
-    private BlockPos hutPos;
-    private BlockPos hut2Pos;
-    private BuildingDecorator hut;
-    private BuildingDecorator hut2;
+    IColony colony;
+    BlockPos center;
+    BlockPos hutPos;
+    BlockPos hut2Pos;
+    BuildingDecorator hut;
+    BuildingDecorator hut2;
     private BlockPos noColonyPos;
     private BlockPos farPos;
 
@@ -146,20 +150,22 @@ public class CsStyles {
         if (!"tiers".equals(mode)) {
             Supporters.listingForTests = new Supporters.Listing(SALT, Map.of());
         }
+        // the S1 modes write the look shown by hand and read it back: the restyle sweep (S2) must not rewrite it
+        StyleSweep.holdForTests = !"place".equals(mode) && !"restyle".equals(mode);
     }
 
     // ================================================================ logging
 
-    private void check(final String what, final boolean ok, final String detail) {
+    void check(final String what, final boolean ok, final String detail) {
         LOGGER.info("[csstyles] CHECK {}: {} {}", what, ok ? "OK" : "FAIL", detail);
         failed |= !ok;
     }
 
-    private void checkEq(final String what, final Object actual, final Object expected) {
+    void checkEq(final String what, final Object actual, final Object expected) {
         check(what, Objects.equals(actual, expected), "got " + actual + (Objects.equals(actual, expected) ? "" : ", wanted " + expected));
     }
 
-    private static void note(final String text, final Object... args) {
+    static void note(final String text, final Object... args) {
         LOGGER.info("[csstyles] " + text, args);
     }
 
@@ -222,7 +228,7 @@ public class CsStyles {
         }
     }
 
-    private void finish() {
+    void finish() {
         if (finished) {
             return;
         }
@@ -242,7 +248,7 @@ public class CsStyles {
     }
 
     /** One stretch of the run: up to {@code maxTicks} server ticks; {@code tick()} returning true ends it early. */
-    private abstract static class Step {
+    abstract static class Step {
         final String name;
         final int maxTicks;
         final boolean sprint;
@@ -266,11 +272,11 @@ public class CsStyles {
         }
     }
 
-    private void step(final Step step) {
+    void step(final Step step) {
         steps.add(step);
     }
 
-    private void now(final String name, final Runnable body) {
+    void now(final String name, final Runnable body) {
         steps.add(new Step(name, 1, false) {
             @Override
             void start() {
@@ -291,8 +297,10 @@ public class CsStyles {
             case "choose" -> planChoose();
             case "restart-save" -> planRestartSave();
             case "restart-load" -> planRestartLoad();
+            case "place" -> new StyleBlocks(this).planPlace();
+            case "restyle" -> new StyleBlocks(this).planRestyle();
             default -> {
-                check("known mode (tiers, choose, restart-save, restart-load)", false, "'" + mode + "'");
+                check("known mode (tiers, choose, restart-save, restart-load, place, restyle)", false, "'" + mode + "'");
                 finish();
             }
         }
@@ -300,14 +308,14 @@ public class CsStyles {
 
     // ================================================================ the world and the listing
 
-    private void quietWorld() {
+    void quietWorld() {
         server.setDifficulty(Difficulty.PEACEFUL, true);
         server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         server.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
     }
 
     /** supporterLooks switched as the server's config file would (the probe's way: the spec's value, its cache cleared). */
-    private void looks(final boolean on) {
+    void looks(final boolean on) {
         try {
             final Field f = SeasonsConfig.class.getDeclaredField("SUPPORTER_LOOKS");
             f.setAccessible(true);
@@ -336,11 +344,11 @@ public class CsStyles {
     }
 
     /** The owner listed at this tier (null: nobody is listed), through the reader's own parser. */
-    private void ownerTier(final String tier) {
+    void ownerTier(final String tier) {
         Supporters.listingForTests = Supporters.parse(body(tier == null ? Map.of() : Map.of(owner.getUUID(), tier)));
     }
 
-    private Block block(final String id) {
+    Block block(final String id) {
         return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(id)).orElse(null);
     }
 
@@ -357,12 +365,12 @@ public class CsStyles {
         return building;
     }
 
-    private static void stand(final ServerPlayer player, final BlockPos at) {
+    static void stand(final ServerPlayer player, final BlockPos at) {
         player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
     }
 
     /** A colony with a town hall and two Workshops; the owner, an officer and a stranger as fake players. */
-    private void buildColony() {
+    void buildColony() {
         final int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, 2, 2) - 1;
         center = new BlockPos(2, ground + 1, 2);
         for (int cx = -3; cx <= 3; cx++) {
@@ -444,7 +452,7 @@ public class CsStyles {
         return row == null ? "none" : row.getString("style") + "/" + row.getString("star") + "/" + row.getString("emblem") + "/" + row.getByte("plaque");
     }
 
-    private StyleData data() {
+    StyleData data() {
         return StyleData.get(level);
     }
 
