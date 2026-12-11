@@ -176,10 +176,12 @@ public final class StyleRules {
     public static final List<String> LOOK_PROPERTIES = List.of("style", "finish", "shape");
 
     /**
-     * Whether a Gold tree also gets gilded needles. False (owner question Q4's default): a Gold tree keeps its green
-     * needles and has gold ornaments, tinsel and star. The design pass (chunk S3) may switch it.
+     * Whether a Gold tree also gets gilded needles. True (the owner, 11 Dec 2026: the needles may be gilded "so that it
+     * looks nice"): the Gold tree's plain needles are festival needles with the gold finish, mostly green with gold
+     * tips (texture {@code gold_leaves}), next to the gold ornaments, tinsel and star. False gives the Gold tree the
+     * game's own green spruce leaves again.
      */
-    public static final boolean NEEDLES_GOLD = false;
+    public static final boolean NEEDLES_GOLD = true;
 
     /** The {@code style} value of the decorations under a look: its style when the table knows it, else classic. */
     public static String styleOf(final Look look) {
@@ -201,8 +203,8 @@ public final class StyleRules {
     }
 
     /**
-     * The finish of the tree's needles: mantle under Mantle (Mantle's dark needles); gold under Gold only with
-     * {@link #NEEDLES_GOLD}; classic otherwise, which means the game's own spruce leaves.
+     * The finish of the tree's needles: mantle under Mantle (Mantle's dark needles); gold under Gold with
+     * {@link #NEEDLES_GOLD} (gilded needles); classic otherwise, which means the game's own spruce leaves.
      */
     public static String needlesOf(final Look look) {
         final String style = styleOf(look);

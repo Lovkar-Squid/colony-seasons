@@ -138,7 +138,7 @@ public class StyleRulesTest {
     /** Build plan 3.2 by hand: the finish and the needles of each style (rules 2 and 4). */
     static final String[][] FINISH = {
             {"classic", "classic", "classic"}, {"palette_1", "classic", "classic"}, {"palette_2", "classic", "classic"},
-            {"palette_3", "classic", "classic"}, {"palette_4", "classic", "classic"}, {"gold", "gold", "classic"},
+            {"palette_3", "classic", "classic"}, {"palette_4", "classic", "classic"}, {"gold", "gold", "gold"},
             {"mantle", "mantle", "mantle"}};
     static final String[] STARS = {"classic", "shape_1", "shape_2", "shape_3"};
 
@@ -146,7 +146,7 @@ public class StyleRulesTest {
         eq("the finishes, in the block property's order", StyleRules.FINISHES, List.of("classic", "gold", "mantle"));
         eq("the properties a look sets", StyleRules.LOOK_PROPERTIES, List.of("style", "finish", "shape"));
         eq("the signal star is no star anybody can choose", StyleRules.row(StyleRules.STAR, StyleRules.SIGNAL), null);
-        check("gilded needles are off (owner question Q4's default)", !StyleRules.NEEDLES_GOLD, "");
+        check("gilded needles are on (the owner, 11 Dec 2026: a Gold tree has gold-tipped needles)", StyleRules.NEEDLES_GOLD, "");
         eq("finish of no look: classic", StyleRules.finishOf(null), "classic");
         eq("shape of no look: classic", StyleRules.shapeOf(null), "classic");
         eq("style of no look: classic", StyleRules.styleOf(null), "classic");
