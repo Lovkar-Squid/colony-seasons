@@ -1,6 +1,6 @@
 {
   "variants": {
-    "lit=false": [
+    "lit=false,style=classic": [
       {
         "model": "colony_seasons:block/ornament_leaves_0"
       },
@@ -11,7 +11,7 @@
         "model": "colony_seasons:block/ornament_leaves_2"
       }
     ],
-    "lit=true": [
+    "lit=true,style=classic": [
       {
         "model": "colony_seasons:block/ornament_leaves_0_lit"
       },
@@ -20,6 +20,138 @@
       },
       {
         "model": "colony_seasons:block/ornament_leaves_2_lit"
+      }
+    ],
+    "lit=false,style=palette_1": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_1"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_1"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_1"
+      }
+    ],
+    "lit=true,style=palette_1": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_1_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_1_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_1_lit"
+      }
+    ],
+    "lit=false,style=palette_2": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_2"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_2"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_2"
+      }
+    ],
+    "lit=true,style=palette_2": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_2_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_2_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_2_lit"
+      }
+    ],
+    "lit=false,style=palette_3": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_3"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_3"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_3"
+      }
+    ],
+    "lit=true,style=palette_3": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_3_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_3_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_3_lit"
+      }
+    ],
+    "lit=false,style=palette_4": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_4"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_4"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_4"
+      }
+    ],
+    "lit=true,style=palette_4": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_palette_4_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_palette_4_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_palette_4_lit"
+      }
+    ],
+    "lit=false,style=gold": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_gold"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_gold"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_gold"
+      }
+    ],
+    "lit=true,style=gold": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_gold_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_gold_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_gold_lit"
+      }
+    ],
+    "lit=false,style=mantle": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_mantle"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_mantle"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_mantle"
+      }
+    ],
+    "lit=true,style=mantle": [
+      {
+        "model": "colony_seasons:block/ornament_leaves_0_mantle_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_1_mantle_lit"
+      },
+      {
+        "model": "colony_seasons:block/ornament_leaves_2_mantle_lit"
       }
     ]
   }

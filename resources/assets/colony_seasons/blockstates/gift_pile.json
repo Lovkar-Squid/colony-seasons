@@ -1,18 +1,48 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,finish=classic": {
       "model": "colony_seasons:block/gift_pile"
     },
-    "facing=east": {
+    "facing=east,finish=classic": {
       "model": "colony_seasons:block/gift_pile",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,finish=classic": {
       "model": "colony_seasons:block/gift_pile",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,finish=classic": {
       "model": "colony_seasons:block/gift_pile",
+      "y": 270
+    },
+    "facing=north,finish=gold": {
+      "model": "colony_seasons:block/gift_pile_gold"
+    },
+    "facing=east,finish=gold": {
+      "model": "colony_seasons:block/gift_pile_gold",
+      "y": 90
+    },
+    "facing=south,finish=gold": {
+      "model": "colony_seasons:block/gift_pile_gold",
+      "y": 180
+    },
+    "facing=west,finish=gold": {
+      "model": "colony_seasons:block/gift_pile_gold",
+      "y": 270
+    },
+    "facing=north,finish=mantle": {
+      "model": "colony_seasons:block/gift_pile_mantle"
+    },
+    "facing=east,finish=mantle": {
+      "model": "colony_seasons:block/gift_pile_mantle",
+      "y": 90
+    },
+    "facing=south,finish=mantle": {
+      "model": "colony_seasons:block/gift_pile_mantle",
+      "y": 180
+    },
+    "facing=west,finish=mantle": {
+      "model": "colony_seasons:block/gift_pile_mantle",
       "y": 270
     }
   }

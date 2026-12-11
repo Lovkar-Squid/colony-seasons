@@ -163,6 +163,72 @@ public final class StyleRules {
         return effective(choice, rank);
     }
 
+    // ---------------------------------------------------------------- a look on the blocks (chunk S2, build plan 3.2)
+
+    /** The block-only star value: a Mantle tree's star is always the signal star, and nobody can choose it. */
+    public static final String SIGNAL = "signal";
+    /** The style ids that Gold and Mantle are (a style and a finish). */
+    public static final String GOLD = "gold";
+    public static final String MANTLE = "mantle";
+    /** The finishes of the stars, the gift pile, the crate and the needles, in the order of the block property. */
+    public static final List<String> FINISHES = List.of(CLASSIC, GOLD, MANTLE);
+    /** The block properties a look sets (block/StyleProps); every other property of a state is kept. */
+    public static final List<String> LOOK_PROPERTIES = List.of("style", "finish", "shape");
+
+    /**
+     * Whether a Gold tree also gets gilded needles. False (owner question Q4's default): a Gold tree keeps its green
+     * needles and has gold ornaments, tinsel and star. The design pass (chunk S3) may switch it.
+     */
+    public static final boolean NEEDLES_GOLD = false;
+
+    /** The {@code style} value of the decorations under a look: its style when the table knows it, else classic. */
+    public static String styleOf(final Look look) {
+        return look != null && row(STYLE, look.style()) != null ? look.style() : CLASSIC;
+    }
+
+    /** The {@code finish} of the stars, the gift pile and the crate: gold for Gold, mantle for Mantle, classic otherwise (a palette too). */
+    public static String finishOf(final Look look) {
+        final String style = styleOf(look);
+        return GOLD.equals(style) || MANTLE.equals(style) ? style : CLASSIC;
+    }
+
+    /** The star's {@code shape}: the signal star under Mantle, else the look's star when the table knows it, else classic. */
+    public static String shapeOf(final Look look) {
+        if (MANTLE.equals(styleOf(look))) {
+            return SIGNAL;
+        }
+        return look != null && row(STAR, look.star()) != null ? look.star() : CLASSIC;
+    }
+
+    /**
+     * The finish of the tree's needles: mantle under Mantle (Mantle's dark needles); gold under Gold only with
+     * {@link #NEEDLES_GOLD}; classic otherwise, which means the game's own spruce leaves.
+     */
+    public static String needlesOf(final Look look) {
+        final String style = styleOf(look);
+        if (MANTLE.equals(style)) {
+            return MANTLE;
+        }
+        return GOLD.equals(style) && NEEDLES_GOLD ? GOLD : CLASSIC;
+    }
+
+    /**
+     * The value a look gives one block property: {@code style}, {@code finish} or {@code shape} (rules 1 to 3 of build
+     * plan 3.2); {@code null} for every other property, which a look never changes ({@code lit}, {@code facing},
+     * {@code half}, {@code variant}, ...).
+     */
+    public static String valueFor(final String property, final Look look) {
+        if (property == null) {
+            return null;
+        }
+        return switch (property) {
+            case "style" -> styleOf(look);
+            case "finish" -> finishOf(look);
+            case "shape" -> shapeOf(look);
+            default -> null;
+        };
+    }
+
     /** A tier's name: proper nouns, the same in every language ("" for rank 0). */
     public static String tierName(final int rank) {
         return switch (rank) {

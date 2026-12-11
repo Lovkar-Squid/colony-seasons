@@ -18,7 +18,8 @@ import java.util.List;
 
 /**
  * Spruce leaves with ornaments, a piece of the square's tree: {@code ornament_leaves} (baubles and small lights)
- * and {@code tinsel_leaves} (the gold garland swag of the grand tree). Both have {@code lit}.
+ * and {@code tinsel_leaves} (the gold garland swag of the grand tree). Both have {@code lit}, and {@code style}, the
+ * supporter look ({@link StyleProps#STYLE}, 0.4.0; classic unless the Decorator put it up in a supporter's colony).
  *
  * <p>They never decay and never drop on their own: the tree pieces put them among real logs and leaves, and the
  * Decorator's ledger takes off exactly the state it put down. So this is not a {@code LeavesBlock}: it has no
@@ -30,7 +31,7 @@ public class OrnamentLeavesBlock extends Block {
 
     public OrnamentLeavesBlock(final Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(Lights.LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(Lights.LIT, false).setValue(StyleProps.STYLE, StyleProps.Style.CLASSIC));
     }
 
     @Override
@@ -57,7 +58,7 @@ public class OrnamentLeavesBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(Lights.LIT);
+        builder.add(Lights.LIT, StyleProps.STYLE);
     }
 
     @Override

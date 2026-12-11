@@ -21,7 +21,9 @@ import java.util.List;
 
 /**
  * The gold star on top of the village spruce: two crossed 2 px stars, {@code lit}. It needs nothing under it (it
- * sits on spruce leaves, which give no support), has no collision and shines at full brightness when lit.
+ * sits on spruce leaves, which give no support), has no collision and shines at full brightness when lit. {@code finish}
+ * and {@code shape} are the supporter look ({@link StyleProps}, 0.4.0), classic unless the Decorator put it up in a
+ * supporter's colony.
  */
 public class TreeStarBlock extends Block {
     public static final MapCodec<TreeStarBlock> CODEC = simpleCodec(TreeStarBlock::new);
@@ -29,7 +31,8 @@ public class TreeStarBlock extends Block {
 
     public TreeStarBlock(final Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(Lights.LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(Lights.LIT, false).setValue(StyleProps.FINISH, StyleProps.Finish.CLASSIC)
+                .setValue(StyleProps.SHAPE, StyleProps.Shape.CLASSIC));
     }
 
     @Override
@@ -56,7 +59,7 @@ public class TreeStarBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(Lights.LIT);
+        builder.add(Lights.LIT, StyleProps.FINISH, StyleProps.SHAPE);
     }
 
     @Override

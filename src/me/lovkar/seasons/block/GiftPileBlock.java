@@ -33,7 +33,8 @@ import java.util.Map;
  * Four wrapped boxes at the foot of the tree. A click on the Decorator's pile hands out today's gift
  * ({@link Gifts}: one per player and real day, the claim saved with the world); a pile a player placed is a
  * decoration. Its block entity ({@link GiftPileBlockEntity}) keeps the fields of S2. It faces the player who put it down;
- * its outline and collision are the four boxes (low enough to step over).
+ * its outline and collision are the four boxes (low enough to step over). {@code finish} is the supporter look
+ * ({@link StyleProps#FINISH}, 0.4.0); a change of it keeps the block entity (the same block).
  */
 public class GiftPileBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<GiftPileBlock> CODEC = simpleCodec(GiftPileBlock::new);
@@ -53,7 +54,7 @@ public class GiftPileBlock extends HorizontalDirectionalBlock implements EntityB
 
     public GiftPileBlock(final Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StyleProps.FINISH, StyleProps.Finish.CLASSIC));
     }
 
     /** A box of the north-facing model turned the way the blockstate turns the model (y 90 = north to east). */
@@ -99,7 +100,7 @@ public class GiftPileBlock extends HorizontalDirectionalBlock implements EntityB
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, StyleProps.FINISH);
     }
 
     @Override

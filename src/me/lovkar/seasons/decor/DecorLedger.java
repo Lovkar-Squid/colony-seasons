@@ -930,7 +930,8 @@ public final class DecorLedger extends SavedData {
      * exact-state rule still removes it at take-down). Anything else: the entry is forgotten at once and the world is
      * left alone from then on; the forgotten entry is kept for the rest of this game tick ({@link #freedNow}), because
      * a player's break computes the drops after the block is gone and the drop rule needs to know whether it was paid
-     * for (S10d).
+     * for (S10d). The entry already equal to the new state: nothing to do (0.4.0: {@code DecorPlacer.restyle} restates
+     * the entry before it sets the restyled block, so the ledger lists the new look the moment the world holds it).
      */
     public static void blockChanged(final Level level, final BlockPos pos, final BlockState old, final BlockState now) {
         if (!(level instanceof ServerLevel server) || old == now) {
@@ -942,6 +943,11 @@ public final class DecorLedger extends SavedData {
         }
         final Located at = ledger.at(pos);
         if (at == null) {
+            return;
+        }
+        if (at.entry().state() == now) {
+            // restyled: DecorPlacer.restyle restated the entry to this state before it set the block. A player can never
+            // make this case with a state that was not recorded already, so the take-down rule is unchanged.
             return;
         }
         if (at.entry().state() == old && onlyLitDiffers(old, now)) {

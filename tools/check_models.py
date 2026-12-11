@@ -12,10 +12,12 @@ Run over resources/assets/**/models/**/*.json, resolving vanilla textures agains
 assets jar (found in libs/ or $SEASONS_LIBS, override the name with $MC_ASSETS_JAR) and ours
 against resources/. On a tree without models it checks nothing and passes.
 
-The ornament and tinsel leaves (S10d) are checked once more: each of their eight models draws the
+The ornament and tinsel leaves (S10d) are checked once more: each of their models (the Classic eight
+and, since 0.4.0, the same again in every supporter style) and the festival needles' model draw the
 game's own spruce-leaf texture with tintindex 0 on every face (the client colour handler tints it),
-our ornaments and lights on top with no tintindex, and no opaque pixel of our leaf textures is the
-game's spruce-leaf pixel at the same place, raw or tinted (no copied Mojang pixels ship).
+our ornaments and lights on top with no tintindex, and no opaque pixel of our leaf textures (Classic
+and styled) is the game's spruce-leaf pixel at the same place, raw or tinted (no copied Mojang
+pixels ship). The leaf models and textures are found by name, so a new style is checked as well.
 """
 import glob
 import json
@@ -40,8 +42,21 @@ def vanilla_textures():
                 if n.startswith("assets/minecraft/textures/") and n.endswith(".png")}
 
 
-LEAF_MODELS = [f"ornament_leaves_{i}{lit}" for i in range(3) for lit in ("", "_lit")] + ["tinsel_leaves", "tinsel_leaves_lit"]
-LEAF_TEXTURES = [f"ornament_leaves_{i}" for i in range(3)] + ["tinsel_leaves"]
+LEAF_DIR = os.path.join(RES, "assets", "colony_seasons")
+# the Classic models and textures must be there; the styled ones (0.4.0) are found by name beside them
+LEAF_CLASSIC_MODELS = [f"ornament_leaves_{i}{lit}" for i in range(3) for lit in ("", "_lit")] + ["tinsel_leaves", "tinsel_leaves_lit",
+                                                                                                  "festival_needles"]
+
+
+def _names(folder, ext, keep):
+    found = sorted(os.path.basename(p)[:-len(ext)] for p in glob.glob(os.path.join(LEAF_DIR, folder, "*" + ext)))
+    return [n for n in found if keep(n)]
+
+
+LEAF_MODELS = sorted(set(LEAF_CLASSIC_MODELS) | set(_names(os.path.join("models", "block"), ".json",
+                                                           lambda n: n.startswith(("ornament_leaves_", "tinsel_leaves")))))
+LEAF_TEXTURES = _names(os.path.join("textures", "block"), ".png",
+                       lambda n: n.startswith(("ornament_leaves_", "tinsel_leaves")) and not n.endswith("_glow"))
 SPRUCE = "minecraft:block/spruce_leaves"
 EVERGREEN = (0x61, 0x99, 0x61)
 

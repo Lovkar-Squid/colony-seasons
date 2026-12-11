@@ -1,7 +1,13 @@
 {
   "variants": {
-    "": {
+    "finish=classic": {
       "model": "colony_seasons:block/firework_crate"
+    },
+    "finish=gold": {
+      "model": "colony_seasons:block/firework_crate_gold"
+    },
+    "finish=mantle": {
+      "model": "colony_seasons:block/firework_crate_mantle"
     }
   }
 }

@@ -18,7 +18,8 @@ does not exist is dropped with one log line. So for every block registered anywh
 Two named exceptions:
 
   * NO_ITEM: the festival tree's trunk (S10c) has no item of its own (it stands for a spruce log), so it has no item
-    model and no recipe, and its loot table drops that item instead of itself.
+    model and no recipe, and its loot table drops that item instead of itself; the festival needles (0.4.0, a Mantle
+    tree's spruce leaves) likewise stand for spruce leaves.
   * NO_DROP: the storeroom pieces (S10g1, docs/storage-look-design.md section 5) and the Decorator's street garland and
     street lights (0.2.0, Q11) are block only: no item (no item model, no item registered for them anywhere under
     src/), no recipe, and no loot table file; their registration gives them noLootTable(), so the game drops nothing
@@ -45,7 +46,7 @@ RENDER_TYPES = {"minecraft:solid", "minecraft:cutout", "minecraft:cutout_mipped"
                 "minecraft:tripwire", "solid", "cutout", "cutout_mipped", "translucent", "tripwire"}
 
 # blocks with no item of their own -> the item their loot table drops instead (no item model, no recipe)
-NO_ITEM = {"festival_trunk": "minecraft:spruce_log"}
+NO_ITEM = {"festival_trunk": "minecraft:spruce_log", "festival_needles": "minecraft:spruce_leaves"}
 # blocks with no item and no drop at all: no item model, no item registered, no recipe, no loot table file, and
 # noLootTable() in their registration (the Decorator's storeroom pieces, S10g1)
 NO_DROP = {"storage_box", "storage_coil", "street_garland", "street_lights"}

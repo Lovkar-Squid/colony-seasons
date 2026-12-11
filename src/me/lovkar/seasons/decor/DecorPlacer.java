@@ -3,11 +3,17 @@ package me.lovkar.seasons.decor;
 import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import me.lovkar.seasons.ColonySeasons;
+import me.lovkar.seasons.block.FestivalNeedlesBlock;
 import me.lovkar.seasons.block.FestivalTrunkBlock;
 import me.lovkar.seasons.block.LanternPostBlock;
 import me.lovkar.seasons.block.LanternStringBlock;
+import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.Lights;
+import me.lovkar.seasons.block.StyleProps;
 import me.lovkar.seasons.block.WallDecorationBlock;
+import me.lovkar.seasons.styles.Look;
+import me.lovkar.seasons.styles.Styles;
+import me.lovkar.seasons.styles.SupporterStyles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -64,6 +71,11 @@ import java.util.function.Predicate;
  * Afterwards the neighbours of the cleared cells are updated once, so snow and anything attached settle; a neighbour
  * the ledger still lists is not updated (it comes down in a later slice exactly as listed: a leaf would re-read its
  * distance, half a large star would pop off and drop), nor one in a chunk that is not loaded (never loaded for it).</p>
+ *
+ * <p>Supporter looks (0.4.0, build plan 3.3 and 3.4): a building's and the square's pieces go up in the colony's look in
+ * force ({@link SupporterStyles#look}, read once per {@link #place}; {@link Styles#apply}); every other kind stays
+ * Classic. Pieces already up are brought to a new look by {@link #restyle}, which the throttled {@link StyleSweep} calls.
+ * A look changes the state only, never the block's item, so costs and refunds are those of the Classic pieces.</p>
  */
 public final class DecorPlacer {
 
@@ -312,10 +324,16 @@ public final class DecorPlacer {
         return s;
     }
 
-    /** The item a block costs, or {@code null} for none. The festival tree's trunk has no item: it costs a spruce log. */
+    /**
+     * The item a block costs, or {@code null} for none. The festival tree's trunk has no item: it costs a spruce log. The
+     * festival needles (0.4.0) have none either: they cost the spruce leaves they stand for.
+     */
     public static Item itemOf(final BlockState state) {
         if (state.getBlock() instanceof FestivalTrunkBlock) {
             return Items.SPRUCE_LOG;
+        }
+        if (state.getBlock() instanceof FestivalNeedlesBlock) {
+            return Items.SPRUCE_LEAVES;
         }
         final Item item = state.getBlock().asItem();
         return item == Items.AIR ? null : item;
@@ -359,6 +377,12 @@ public final class DecorPlacer {
     /**
      * Fills the slots that pass the cell rule, in order; a slot whose item is missing is skipped. Each block is listed
      * in the ledger before it is set, and before the next one (design 3.2, 3.3).
+     *
+     * <p>A building's and the square's slots go up in the colony's supporter look (build plan 3.3): the look is read
+     * once per call and put on each normalised state ({@link Styles#apply}); the other kinds keep the state as planned.
+     * The six other {@code normalise(} sites (DecorPlanner 226/276/368, DecorWork 700, PieceLoader 400, StreetWork 276)
+     * compare only by block or by the ledger's entry against the world, never a planned state against a placed one, so
+     * a styled block is never taken for a foreign one there and they need no look (checked for S2).</p>
      */
     public static PlaceResult place(final ServerLevel level, final DecorLedger ledger, final int colony, final DecorLedger.Owner owner,
                                     final String festival, final int hutLevel, final List<Slot> slots, final Stock stock) {
@@ -366,12 +390,13 @@ public final class DecorPlacer {
         // he put down, a Town Square he built); who stands in their cells is looked up once (nobody moves within this tick)
         final boolean square = owner.collides();
         final List<Entity> near = square ? blockers(level, slots) : null;
+        final Look look = styled(owner) ? lookOf(level, colony) : Look.CLASSIC;
         final List<BlockPos> placed = new ArrayList<>();
         final Map<BlockPos, String> refused = new LinkedHashMap<>();
         int noStock = 0;
         for (final Slot slot : slots) {
             // a Decorator's lantern post takes its light from the clock (0.3.0): one put up at night comes on lit
-            final BlockState state = StreetLamps.atPlacing(level, owner, normalise(slot.state(), slot.pos()));
+            final BlockState state = StreetLamps.atPlacing(level, owner, Styles.apply(normalise(slot.state(), slot.pos()), look));
             final String why = refusal(level, ledger, colony, slot.pos(), state, square, near);
             if (why != null) {
                 refused.put(slot.pos(), why);
@@ -412,6 +437,98 @@ public final class DecorPlacer {
             }
         }
         return new PlaceResult(List.copyOf(placed), Collections.unmodifiableMap(refused), noStock);
+    }
+
+    /** Whether a group of this kind takes the supporter look: a building's and the square's (walls, the tree, the square's fixtures). */
+    public static boolean styled(final DecorLedger.Owner owner) {
+        return owner != null && (owner.kind() == DecorLedger.Kind.BUILDING || owner.kind() == DecorLedger.Kind.SQUARE);
+    }
+
+    /** The colony's look in force; Classic when the colony cannot be found or the lookup throws (nothing breaks for a look). */
+    private static Look lookOf(final ServerLevel level, final int colony) {
+        try {
+            final IColony c = IColonyManager.getInstance().getColonyByWorld(colony, level);
+            return c == null ? Look.CLASSIC : SupporterStyles.look(level, c);
+        } catch (final RuntimeException unavailable) {
+            return Look.CLASSIC;
+        }
+    }
+
+    // ---------------------------------------------------------------- restyling (0.4.0, build plan 3.4)
+
+    /**
+     * Brings one listed block that is up to another look: {@code target} is {@link Styles#apply} of {@code recorded}.
+     * Nothing happens (0) unless the chunk is loaded, the world holds exactly {@code recorded}, the ledger lists exactly
+     * {@code recorded} there, and {@code target} differs from it. A large star is never changed one half at a time: its
+     * partner (above the lower half, below the upper) must be listed in the same group, with the other half, exactly as
+     * in the world, else neither half is touched; the partner takes the target's {@code finish} and {@code shape} and
+     * keeps its own {@code lit}.
+     *
+     * <p>Each changed cell's entry is restated first (both halves before either is set), then the block is set as a
+     * placement sets it ({@link #PLACE_FLAGS}: no neighbour re-shaped, no drops), and the world read back, as in
+     * {@link #place}: the target, done; another state of the same block (or the recorded state, the world refused), the
+     * entry follows it; anything else (something stopped it), the entry is forgotten. Our blocks' {@code onRemove} finds
+     * the entry equal to the new state and leaves it ({@link DecorLedger#blockChanged}). {@code paid} is kept by the
+     * restate, so the take-down hands back exactly what it did before, and a gift pile keeps its block entity (the same
+     * block). Returns the cells set: 0, 1, or 2 for both halves of a large star.</p>
+     */
+    public static int restyle(final ServerLevel level, final DecorLedger ledger, final BlockPos pos, final BlockState recorded,
+                              final BlockState target) {
+        if (recorded == null || target == null || target == recorded || target.isAir() || !level.hasChunkAt(pos)
+                || level.getBlockState(pos) != recorded) {
+            return 0;
+        }
+        final DecorLedger.Located at = ledger.at(pos);
+        if (at == null || at.entry().state() != recorded) {
+            return 0;
+        }
+        final List<BlockPos> cells = new ArrayList<>(2);
+        final List<BlockState> before = new ArrayList<>(2);
+        final List<BlockState> after = new ArrayList<>(2);
+        cells.add(pos.immutable());
+        before.add(recorded);
+        after.add(target);
+        if (recorded.getBlock() instanceof LargeStarBlock) {
+            if (!(target.getBlock() instanceof LargeStarBlock) || target.getValue(LargeStarBlock.HALF) != recorded.getValue(LargeStarBlock.HALF)) {
+                return 0;
+            }
+            final BlockPos other = recorded.getValue(LargeStarBlock.HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+            final DecorLedger.Located partner = ledger.at(other);
+            if (partner == null || partner.colony() != at.colony() || !partner.owner().equals(at.owner()) || !level.hasChunkAt(other)) {
+                return 0;
+            }
+            final BlockState listed = partner.entry().state();
+            if (!(listed.getBlock() instanceof LargeStarBlock) || listed.getValue(LargeStarBlock.HALF) == recorded.getValue(LargeStarBlock.HALF)
+                    || level.getBlockState(other) != listed) {
+                return 0;
+            }
+            final BlockState partnerTarget = listed.setValue(StyleProps.FINISH, target.getValue(StyleProps.FINISH))
+                    .setValue(StyleProps.SHAPE, target.getValue(StyleProps.SHAPE));
+            if (partnerTarget != listed) {
+                cells.add(other.immutable());
+                before.add(listed);
+                after.add(partnerTarget);
+            }
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            ledger.restate(cells.get(i), after.get(i));
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            level.setBlock(cells.get(i), after.get(i), PLACE_FLAGS);
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            final BlockPos cell = cells.get(i);
+            final BlockState now = level.getBlockState(cell);
+            if (now == after.get(i)) {
+                continue;
+            }
+            if (now.getBlock() == after.get(i).getBlock() || now == before.get(i)) {
+                ledger.restate(cell, now);            // it settled into another state of itself, or the world refused: still ours
+            } else {
+                ledger.forget(cell);                  // something stopped it (a protection mod, another mod's block)
+            }
+        }
+        return cells.size();
     }
 
     /**

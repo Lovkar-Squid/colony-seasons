@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * The large star of the grand tree: 24 px across, two blocks tall, as a lower and an upper half ({@code half}, the
  * way doors and tall flowers do it) so nothing can be built into its top. {@code lit} on either half is copied to
- * the other. Only the lower half drops the item (its loot table says so); breaking either half takes both.
+ * the other, and so are {@code finish} and {@code shape}, the supporter look ({@link StyleProps}, 0.4.0). Only the lower half drops the item (its loot table says so); breaking either half takes both.
  */
 public class LargeStarBlock extends Block {
     public static final MapCodec<LargeStarBlock> CODEC = simpleCodec(LargeStarBlock::new);
@@ -40,7 +40,8 @@ public class LargeStarBlock extends Block {
 
     public LargeStarBlock(final Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(Lights.LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(Lights.LIT, false)
+                .setValue(StyleProps.FINISH, StyleProps.Finish.CLASSIC).setValue(StyleProps.SHAPE, StyleProps.Shape.CLASSIC));
     }
 
     @Override
@@ -67,7 +68,7 @@ public class LargeStarBlock extends Block {
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(HALF, Lights.LIT);
+        builder.add(HALF, Lights.LIT, StyleProps.FINISH, StyleProps.SHAPE);
     }
 
     @Override
@@ -93,7 +94,7 @@ public class LargeStarBlock extends Block {
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
-    /** A half without its partner goes; a partner's {@code lit} is copied. */
+    /** A half without its partner goes; a partner's {@code lit}, {@code finish} and {@code shape} are copied (a half never differs from it). */
     @Override
     protected @NotNull BlockState updateShape(final @NotNull BlockState state, final @NotNull Direction direction,
                                               final @NotNull BlockState neighbour, final @NotNull LevelAccessor level,
@@ -106,7 +107,8 @@ public class LargeStarBlock extends Block {
         if (!neighbour.is(this) || neighbour.getValue(HALF) == half) {
             return Blocks.AIR.defaultBlockState();
         }
-        return state.setValue(Lights.LIT, neighbour.getValue(Lights.LIT));
+        return state.setValue(Lights.LIT, neighbour.getValue(Lights.LIT)).setValue(StyleProps.FINISH, neighbour.getValue(StyleProps.FINISH))
+                .setValue(StyleProps.SHAPE, neighbour.getValue(StyleProps.SHAPE));
     }
 
     /** In creative, breaking the upper half must not let the lower half drop its item (vanilla tall plants). */

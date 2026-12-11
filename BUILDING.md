@@ -289,9 +289,11 @@ bash tools/restart.sh csstorage  # two steps (the first in creative, free) and t
                                  # at 45 slots and the stock are back, no request, a third step works
 ```
 
-The supporter looks' server side (0.4.0 S1). `csstyles` builds a colony by hand: a town hall, two Decorator's Workshops, the
-owner, an officer and a stranger as fake players. It never reads the real supporter list: it sets its own listing with a
-made-up salt and hashes (`Supporters.listingForTests`), so no supporter, real salt or real hash is in this repository.
+The supporter looks' server side (0.4.0 S1) and the looks on the blocks (S2). `csstyles` builds a colony by hand: a town
+hall, two Decorator's Workshops, the owner, an officer and a stranger as fake players. It never reads the real supporter
+list: it sets its own listing with a made-up salt and hashes (`Supporters.listingForTests`), so no supporter, real salt or
+real hash is in this repository. The S1 modes hold the restyle sweep (`StyleSweep.holdForTests`), because they write the
+look shown by hand.
 
 ```bash
 bash tools/probe.sh csstyles tiers    # seeded supporterLooks=false: no read of the list is ever started and every colony is Classic;
@@ -304,10 +306,22 @@ bash tools/probe.sh csstyles choose   # every answer of ChooseStylePayload.apply
                                       # Workshops; the Style tab's bytes read back through its view; a tier change marks the hut
 bash tools/restart.sh csstyles        # the choice and the look shown survive a restart, an unknown id is kept (also through a save),
                                       # a hand-written version 2 file reads with one warning, a deleted colony's row is dropped
+bash tools/probe.sh csstyles place    # S2: Styles.apply on every state of every styled block for every look (other properties kept,
+                                      # a look then another gives the other's state, Classic gives it back); Gold, palette 2, Classic
+                                      # and Mantle put up through DecorPlacer.place: each piece in the look (Classic exactly the 0.3.0
+                                      # state, Mantle's tree in festival needles), the ledger equal to the world, the items of Classic,
+                                      # a seasonal touch Classic, a wreath put up by hand Classic and unlisted, the take-down complete
+bash tools/probe.sh csstyles restyle  # S2: a choice restyles what is up (at most 32 blocks a tick): lit, paid, the gift pile's block
+                                      # entity and the large star's halves kept, the ledger equal to the world, a wreath in an
+                                      # unloaded chunk waits and is done after the retry; Mantle's needles; the owner's tier gone and
+                                      # back, supporterLooks off and on; the hand-placed wreath untouched; the take-down complete
 bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: a layout preview of the Style tab for five owner
                                       # states (no supporter, Colossus, Titan with Mantle, a tier that dropped, looks off), drawn
                                       # from the real layout, lang lines, rule table, MineColonies textures and vanilla font; no
                                       # game client, so the scrollbar and the check mark's glyph are approximations
+bash tools/render_styles.sh           # docs/screenshots/<date>-s2-look-*.png and -s2-looks-sheet.png: the close-up scene of
+                                      # render_decor.py in each look of the table (S2's PLACEHOLDER recolours) and Mantle at
+                                      # night, with the design's renderer and Blender; leaf colours from LeafColors.java
 ```
 
 The storeroom's pieces and spots (S10g1). `csspots` reads the spot tags the way the Decorator will (`decor/StoreroomSpots.java`
@@ -523,7 +537,12 @@ fight the leaves. A light that shines at night has its own model element with Ne
 checks that every block has its blockstate, models, item model, lang line, loot table and recipe, and that lit models
 glow and unlit ones do not. One named exception: the festival tree's trunk (`festival_trunk`, S10c) has no item of its
 own, so no item model and no recipe, and its loot table drops a spruce log (`gen_blockdata.py` writes it, `tree.py` its
-blockstate on vanilla's spruce log models). The storeroom pieces (`storage_box`, `storage_coil`, S10g1, drawn by
+blockstate on vanilla's spruce log models). The festival needles (`festival_needles`, 0.4.0 S2: a Mantle tree's spruce
+leaves) are the same kind of exception: no item, their loot table drops spruce leaves to shears or silk touch only.
+The supporter looks (0.4.0 S2) are block state properties (`style`, `finish`, `shape`, `block/StyleProps.java`):
+`tools/textures/styles.py` runs last in `make_all.py` and writes every styled texture and model and the blockstates of
+the styled blocks again with every look in the key. Its looks are PLACEHOLDER recolours of Classic until chunk S3 draws
+them. The storeroom pieces (`storage_box`, `storage_coil`, S10g1, drawn by
 `tools/textures/storage.py` from the S10g design round's drafts) are block only: `check_blocks.py` NO_DROP wants no item
 model, no item registered, no recipe, no loot table file and `noLootTable()` in their registration, and no other block
 may have `noLootTable()`. `tools/render_decor.py` uses the design's renderer (`design/tools`): `mcmodel.py` reads the

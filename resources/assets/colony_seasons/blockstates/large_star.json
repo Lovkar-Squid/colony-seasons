@@ -1,16 +1,184 @@
 {
   "variants": {
-    "half=lower,lit=false": {
+    "finish=classic,half=lower,lit=false,shape=classic": {
       "model": "colony_seasons:block/large_star_lower"
     },
-    "half=lower,lit=true": {
-      "model": "colony_seasons:block/large_star_lower_lit"
-    },
-    "half=upper,lit=false": {
+    "finish=classic,half=upper,lit=false,shape=classic": {
       "model": "colony_seasons:block/large_star_upper"
     },
-    "half=upper,lit=true": {
+    "finish=classic,half=lower,lit=true,shape=classic": {
+      "model": "colony_seasons:block/large_star_lower_lit"
+    },
+    "finish=classic,half=upper,lit=true,shape=classic": {
       "model": "colony_seasons:block/large_star_upper_lit"
+    },
+    "finish=classic,half=lower,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_shape_1"
+    },
+    "finish=classic,half=upper,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_shape_1"
+    },
+    "finish=classic,half=lower,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_shape_1_lit"
+    },
+    "finish=classic,half=upper,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_shape_1_lit"
+    },
+    "finish=classic,half=lower,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_shape_2"
+    },
+    "finish=classic,half=upper,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_shape_2"
+    },
+    "finish=classic,half=lower,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_shape_2_lit"
+    },
+    "finish=classic,half=upper,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_shape_2_lit"
+    },
+    "finish=classic,half=lower,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_shape_3"
+    },
+    "finish=classic,half=upper,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_shape_3"
+    },
+    "finish=classic,half=lower,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_shape_3_lit"
+    },
+    "finish=classic,half=upper,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_shape_3_lit"
+    },
+    "finish=classic,half=lower,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower"
+    },
+    "finish=classic,half=upper,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper"
+    },
+    "finish=classic,half=lower,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower_lit"
+    },
+    "finish=classic,half=upper,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper_lit"
+    },
+    "finish=gold,half=lower,lit=false,shape=classic": {
+      "model": "colony_seasons:block/large_star_lower_gold"
+    },
+    "finish=gold,half=upper,lit=false,shape=classic": {
+      "model": "colony_seasons:block/large_star_upper_gold"
+    },
+    "finish=gold,half=lower,lit=true,shape=classic": {
+      "model": "colony_seasons:block/large_star_lower_gold_lit"
+    },
+    "finish=gold,half=upper,lit=true,shape=classic": {
+      "model": "colony_seasons:block/large_star_upper_gold_lit"
+    },
+    "finish=gold,half=lower,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_1"
+    },
+    "finish=gold,half=upper,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_1"
+    },
+    "finish=gold,half=lower,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_1_lit"
+    },
+    "finish=gold,half=upper,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_1_lit"
+    },
+    "finish=gold,half=lower,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_2"
+    },
+    "finish=gold,half=upper,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_2"
+    },
+    "finish=gold,half=lower,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_2_lit"
+    },
+    "finish=gold,half=upper,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_2_lit"
+    },
+    "finish=gold,half=lower,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_3"
+    },
+    "finish=gold,half=upper,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_3"
+    },
+    "finish=gold,half=lower,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_gold_shape_3_lit"
+    },
+    "finish=gold,half=upper,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_gold_shape_3_lit"
+    },
+    "finish=gold,half=lower,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower_gold"
+    },
+    "finish=gold,half=upper,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper_gold"
+    },
+    "finish=gold,half=lower,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower_gold_lit"
+    },
+    "finish=gold,half=upper,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper_gold_lit"
+    },
+    "finish=mantle,half=lower,lit=false,shape=classic": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal"
+    },
+    "finish=mantle,half=upper,lit=false,shape=classic": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal"
+    },
+    "finish=mantle,half=lower,lit=true,shape=classic": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal_lit"
+    },
+    "finish=mantle,half=upper,lit=true,shape=classic": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal_lit"
+    },
+    "finish=mantle,half=lower,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal"
+    },
+    "finish=mantle,half=upper,lit=false,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal"
+    },
+    "finish=mantle,half=lower,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal_lit"
+    },
+    "finish=mantle,half=upper,lit=true,shape=shape_1": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal_lit"
+    },
+    "finish=mantle,half=lower,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal"
+    },
+    "finish=mantle,half=upper,lit=false,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal"
+    },
+    "finish=mantle,half=lower,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal_lit"
+    },
+    "finish=mantle,half=upper,lit=true,shape=shape_2": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal_lit"
+    },
+    "finish=mantle,half=lower,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal"
+    },
+    "finish=mantle,half=upper,lit=false,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal"
+    },
+    "finish=mantle,half=lower,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal_lit"
+    },
+    "finish=mantle,half=upper,lit=true,shape=shape_3": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal_lit"
+    },
+    "finish=mantle,half=lower,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal"
+    },
+    "finish=mantle,half=upper,lit=false,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal"
+    },
+    "finish=mantle,half=lower,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_lower_mantle_signal_lit"
+    },
+    "finish=mantle,half=upper,lit=true,shape=signal": {
+      "model": "colony_seasons:block/large_star_upper_mantle_signal_lit"
     }
   }
 }

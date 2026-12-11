@@ -12,6 +12,11 @@ import java.util.Set;
  * out here by hand so a wrong rank in the table cannot agree with itself; the clamp of each part on its own; the start
  * grace and supporter looks off. Run by tools/checks.sh against the built jar (a plain
  * `java -cp <jar> StyleRulesTest.java`, no Minecraft class is loaded). One line per failure, "StyleRulesTest: OK" or exit 1.
+ *
+ * <p>Chunk S2 (build plan 3.2): the values a look gives the block properties (style, finish, shape, the needles), for
+ * every style and star of the table and for unknown ids, and the same rules on a block state written as a property map
+ * (every look and back to Classic gives the state back, every other property kept). {@code Styles.apply} itself needs
+ * the game's block states: the csstyles probe (mode place) checks it on every state of every styled block.</p>
  */
 public class StyleRulesTest {
     static int failures;
@@ -130,12 +135,94 @@ public class StyleRulesTest {
         eq("no shown look in the grace: Classic", StyleRules.inForce(true, false, 0, null, gold, 3), Look.CLASSIC);
     }
 
+    /** Build plan 3.2 by hand: the finish and the needles of each style (rules 2 and 4). */
+    static final String[][] FINISH = {
+            {"classic", "classic", "classic"}, {"palette_1", "classic", "classic"}, {"palette_2", "classic", "classic"},
+            {"palette_3", "classic", "classic"}, {"palette_4", "classic", "classic"}, {"gold", "gold", "classic"},
+            {"mantle", "mantle", "mantle"}};
+    static final String[] STARS = {"classic", "shape_1", "shape_2", "shape_3"};
+
+    static void onBlocks() {
+        eq("the finishes, in the block property's order", StyleRules.FINISHES, List.of("classic", "gold", "mantle"));
+        eq("the properties a look sets", StyleRules.LOOK_PROPERTIES, List.of("style", "finish", "shape"));
+        eq("the signal star is no star anybody can choose", StyleRules.row(StyleRules.STAR, StyleRules.SIGNAL), null);
+        check("gilded needles are off (owner question Q4's default)", !StyleRules.NEEDLES_GOLD, "");
+        eq("finish of no look: classic", StyleRules.finishOf(null), "classic");
+        eq("shape of no look: classic", StyleRules.shapeOf(null), "classic");
+        eq("style of no look: classic", StyleRules.styleOf(null), "classic");
+        for (final String[] f : FINISH) {
+            for (final String star : STARS) {
+                final Look look = new Look(f[0], star, "none", false);
+                final String at = f[0] + "/" + star;
+                eq("style of " + at, StyleRules.styleOf(look), f[0]);
+                eq("finish of " + at, StyleRules.finishOf(look), f[1]);
+                eq("needles of " + at, StyleRules.needlesOf(look), f[2]);
+                eq("shape of " + at, StyleRules.shapeOf(look), "mantle".equals(f[0]) ? "signal" : star);
+                eq("valueFor style of " + at, StyleRules.valueFor("style", look), StyleRules.styleOf(look));
+                eq("valueFor finish of " + at, StyleRules.valueFor("finish", look), StyleRules.finishOf(look));
+                eq("valueFor shape of " + at, StyleRules.valueFor("shape", look), StyleRules.shapeOf(look));
+                for (final String other : new String[]{"lit", "facing", "half", "variant", "persistent", "distance", "axis", "emblem", null}) {
+                    eq("a look leaves " + other + " alone (" + at + ")", StyleRules.valueFor(other, look), null);
+                }
+            }
+        }
+        final Look unknown = new Look("velvet", "comet", "none", false);
+        eq("an unknown style is classic", StyleRules.styleOf(unknown), "classic");
+        eq("an unknown style has the classic finish", StyleRules.finishOf(unknown), "classic");
+        eq("an unknown star is classic", StyleRules.shapeOf(unknown), "classic");
+        eq("an unknown style has classic needles", StyleRules.needlesOf(unknown), "classic");
+        eq("a palette keeps a chosen star", StyleRules.shapeOf(new Look("palette_2", "shape_3", "none", false)), "shape_3");
+        eq("Mantle's star is the signal star, whatever was chosen", StyleRules.shapeOf(new Look("mantle", "shape_1", "titan", true)), "signal");
+        for (final String p : StyleRules.LOOK_PROPERTIES) {
+            eq("Classic gives " + p + " classic", StyleRules.valueFor(p, Look.CLASSIC), "classic");
+        }
+
+        // the rules on a block state as a property map: a look sets only its own properties, Classic gives the state back
+        final List<java.util.Map<String, String>> states = List.of(
+                java.util.Map.of("facing", "east", "style", "classic"),
+                java.util.Map.of("facing", "west", "lit", "true", "variant", "2", "style", "classic"),
+                java.util.Map.of("lit", "true", "style", "classic"),
+                java.util.Map.of("lit", "true", "finish", "classic", "shape", "classic"),
+                java.util.Map.of("half", "upper", "lit", "false", "finish", "classic", "shape", "classic"),
+                java.util.Map.of("facing", "north", "finish", "classic"),
+                java.util.Map.of("finish", "classic"),
+                java.util.Map.of("axis", "y"));
+        for (final java.util.Map<String, String> s : states) {
+            for (final String[] f : FINISH) {
+                for (final String star : STARS) {
+                    final Look look = new Look(f[0], star, "titan", true);
+                    final java.util.Map<String, String> styled = applied(s, look);
+                    for (final java.util.Map.Entry<String, String> e : s.entrySet()) {
+                        if (!StyleRules.LOOK_PROPERTIES.contains(e.getKey())) {
+                            eq("a look keeps " + e.getKey() + " of " + s + " (" + look + ")", styled.get(e.getKey()), e.getValue());
+                        }
+                    }
+                    eq("the same properties after a look (" + s + ", " + look + ")", styled.keySet(), s.keySet());
+                    eq("a look and back to Classic gives the state back (" + s + ", " + look + ")", applied(styled, Look.CLASSIC), s);
+                }
+            }
+        }
+    }
+
+    /** Rules 1 to 3 of build plan 3.2 on a property map, as Styles.apply puts them on a block state. */
+    static java.util.Map<String, String> applied(final java.util.Map<String, String> state, final Look look) {
+        final java.util.Map<String, String> out = new java.util.TreeMap<>(state);
+        for (final java.util.Map.Entry<String, String> e : state.entrySet()) {
+            final String value = StyleRules.valueFor(e.getKey(), look);
+            if (value != null) {
+                out.put(e.getKey(), value);
+            }
+        }
+        return out;
+    }
+
     public static void main(final String[] args) {
         table();
         unlocks();
         clamps();
         choices();
         inForce();
+        onBlocks();
         System.out.println(failures == 0 ? "StyleRulesTest: OK" : "StyleRulesTest: " + failures + " FAILED");
         if (failures > 0) {
             System.exit(1);

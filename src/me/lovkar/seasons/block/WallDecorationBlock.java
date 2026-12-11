@@ -28,6 +28,9 @@ import java.util.Map;
  * A thin decoration hung on a wall face: the wreath, the garland and (through {@link LitWallDecorationBlock}) the
  * lantern string and the fairy lights.
  *
+ * <p>{@code style} is the supporter look ({@link StyleProps#STYLE}, 0.4.0): classic for every placement but the
+ * Decorator's in a supporter's colony; it changes the look only.</p>
+ *
  * <p>{@code facing} is the way it looks out; the wall it hangs on is behind it. It has no collision (the
  * registration gives it {@code noCollission()}, so it never blocks a path or a door), breaks at once, and holds
  * only while the block behind it is solid in the sense wall signs and wall banners use: take that block away and
@@ -46,7 +49,7 @@ public class WallDecorationBlock extends HorizontalDirectionalBlock {
 
     public WallDecorationBlock(final Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(StyleProps.STYLE, StyleProps.Style.CLASSIC));
     }
 
     @Override
@@ -73,7 +76,7 @@ public class WallDecorationBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, StyleProps.STYLE);
     }
 
     @Override

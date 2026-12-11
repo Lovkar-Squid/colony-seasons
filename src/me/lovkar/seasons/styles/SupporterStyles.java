@@ -8,6 +8,7 @@ import me.lovkar.seasons.SeasonsConfig;
 import me.lovkar.seasons.calendar.DateSource;
 import me.lovkar.seasons.colony.BuildingDecorator;
 import me.lovkar.seasons.decor.DecorEvents;
+import me.lovkar.seasons.decor.StyleSweep;
 import me.lovkar.seasons.supporters.Supporters;
 import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.common.NeoForge;
@@ -21,8 +22,8 @@ import java.util.UUID;
  * side of a choice made in the Decorator's Style tab ({@link #choose}). Cosmetic only: a look changes how the
  * decorations look and nothing else. The server decides every look; a client never picks one for itself.
  *
- * <p>It sets no blocks. Bringing placed decorations to a new look is chunk S2's restyle sweep, which fills in
- * {@link #queueRestyle} and {@link #pendingCells} and writes {@link StyleData#setShown}.</p>
+ * <p>It sets no blocks. Bringing placed decorations to a new look is the restyle sweep ({@code decor/StyleSweep}, chunk
+ * S2), which {@link #queueRestyle} starts and {@link #pendingCells} reads; it writes {@link StyleData#setShown}.</p>
  */
 public final class SupporterStyles {
     private SupporterStyles() {
@@ -135,19 +136,24 @@ public final class SupporterStyles {
     }
 
     /**
-     * Queues the colony for its restyle: the decorations it has up are brought to the look in force.
-     * TODO(S2): chunk S2 fills this in with StyleSweep (and writes {@link StyleData#setShown}); in S1 no block changes look.
+     * Queues the colony for its restyle: the decorations it has up are brought to the look in force, which becomes the
+     * look shown in its row ({@link StyleData#setShown}; a colony without a row has nothing styled and gets none).
      */
     public static void queueRestyle(final ServerLevel level, final IColony colony) {
-        // no-op until chunk S2
+        if (level == null || colony == null || StyleSweep.holdForTests) {
+            return;
+        }
+        final Look now = look(level, colony);
+        final StyleData data = StyleData.peek(level);
+        if (data != null && data.has(colony.getID())) {
+            data.setShown(colony.getID(), now);
+        }
+        StyleSweep.queue(level, colony.getID(), now);
     }
 
-    /**
-     * Decoration cells of the colony still waiting for their restyle, for the Style tab's line ("N left"); 0 when idle.
-     * TODO(S2): chunk S2 answers from StyleSweep's queue; in S1 there is never anything to restyle.
-     */
+    /** Decoration cells of the colony still waiting for their restyle, for the Style tab's line ("N left"); 0 when idle. */
     public static int pendingCells(final ServerLevel level, final IColony colony) {
-        return 0;
+        return level == null || colony == null ? 0 : StyleSweep.pending(level, colony.getID());
     }
 
     // ---------------------------------------------------------------- deleted colonies

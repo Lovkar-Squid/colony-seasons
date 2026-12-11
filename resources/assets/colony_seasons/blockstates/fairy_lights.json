@@ -1,33 +1,213 @@
 {
   "variants": {
-    "facing=north,lit=false": {
+    "facing=north,lit=false,style=classic": {
       "model": "colony_seasons:block/fairy_lights"
     },
-    "facing=east,lit=false": {
+    "facing=east,lit=false,style=classic": {
       "model": "colony_seasons:block/fairy_lights",
       "y": 90
     },
-    "facing=south,lit=false": {
+    "facing=south,lit=false,style=classic": {
       "model": "colony_seasons:block/fairy_lights",
       "y": 180
     },
-    "facing=west,lit=false": {
+    "facing=west,lit=false,style=classic": {
       "model": "colony_seasons:block/fairy_lights",
       "y": 270
     },
-    "facing=north,lit=true": {
+    "facing=north,lit=true,style=classic": {
       "model": "colony_seasons:block/fairy_lights_lit"
     },
-    "facing=east,lit=true": {
+    "facing=east,lit=true,style=classic": {
       "model": "colony_seasons:block/fairy_lights_lit",
       "y": 90
     },
-    "facing=south,lit=true": {
+    "facing=south,lit=true,style=classic": {
       "model": "colony_seasons:block/fairy_lights_lit",
       "y": 180
     },
-    "facing=west,lit=true": {
+    "facing=west,lit=true,style=classic": {
       "model": "colony_seasons:block/fairy_lights_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1"
+    },
+    "facing=east,lit=false,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1",
+      "y": 90
+    },
+    "facing=south,lit=false,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1",
+      "y": 180
+    },
+    "facing=west,lit=false,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1",
+      "y": 270
+    },
+    "facing=north,lit=true,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1_lit"
+    },
+    "facing=east,lit=true,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=palette_1": {
+      "model": "colony_seasons:block/fairy_lights_palette_1_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2"
+    },
+    "facing=east,lit=false,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2",
+      "y": 90
+    },
+    "facing=south,lit=false,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2",
+      "y": 180
+    },
+    "facing=west,lit=false,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2",
+      "y": 270
+    },
+    "facing=north,lit=true,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2_lit"
+    },
+    "facing=east,lit=true,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=palette_2": {
+      "model": "colony_seasons:block/fairy_lights_palette_2_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3"
+    },
+    "facing=east,lit=false,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3",
+      "y": 90
+    },
+    "facing=south,lit=false,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3",
+      "y": 180
+    },
+    "facing=west,lit=false,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3",
+      "y": 270
+    },
+    "facing=north,lit=true,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3_lit"
+    },
+    "facing=east,lit=true,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=palette_3": {
+      "model": "colony_seasons:block/fairy_lights_palette_3_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4"
+    },
+    "facing=east,lit=false,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4",
+      "y": 90
+    },
+    "facing=south,lit=false,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4",
+      "y": 180
+    },
+    "facing=west,lit=false,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4",
+      "y": 270
+    },
+    "facing=north,lit=true,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4_lit"
+    },
+    "facing=east,lit=true,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=palette_4": {
+      "model": "colony_seasons:block/fairy_lights_palette_4_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold"
+    },
+    "facing=east,lit=false,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold",
+      "y": 90
+    },
+    "facing=south,lit=false,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold",
+      "y": 180
+    },
+    "facing=west,lit=false,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold",
+      "y": 270
+    },
+    "facing=north,lit=true,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold_lit"
+    },
+    "facing=east,lit=true,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=gold": {
+      "model": "colony_seasons:block/fairy_lights_gold_lit",
+      "y": 270
+    },
+    "facing=north,lit=false,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle"
+    },
+    "facing=east,lit=false,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle",
+      "y": 90
+    },
+    "facing=south,lit=false,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle",
+      "y": 180
+    },
+    "facing=west,lit=false,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle",
+      "y": 270
+    },
+    "facing=north,lit=true,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle_lit"
+    },
+    "facing=east,lit=true,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle_lit",
+      "y": 90
+    },
+    "facing=south,lit=true,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle_lit",
+      "y": 180
+    },
+    "facing=west,lit=true,style=mantle": {
+      "model": "colony_seasons:block/fairy_lights_mantle_lit",
       "y": 270
     }
   }

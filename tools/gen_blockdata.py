@@ -13,6 +13,10 @@ The festival tree's trunk (festival_trunk, S10c) is no decoration of its own: it
 drops the spruce log it cost, so it is in TRUNK_DROPS instead of BLOCKS; it is mineable with an axe like a log, and in
 no log tag (MineColonies' Forester takes a #minecraft:logs block for a tree).
 
+0.4.0 (supporter looks, chunk S2): the festival needles (festival_needles) are the tree's spruce leaves in a Mantle look.
+No item and no recipe either; like the vanilla leaves they stand for they drop spruce leaves only to shears or silk
+touch (NEEDLES_DROPS), and they are in the leaves tag and mineable with a hoe like the ornament leaves.
+
 The storeroom pieces (storage_box, storage_coil, S10g1) get no data file at all: no item, no recipe, no loot table
 (their registration gives them noLootTable(); tools/check_blocks.py NO_DROP) and no tool tag (they break at once).
 
@@ -37,6 +41,12 @@ BLOCKS = ["wreath", "garland", "lantern_string", "fairy_lights", "ornament_leave
 
 # blocks with no item of their own: id -> the item their loot table drops
 TRUNK_DROPS = {"festival_trunk": "minecraft:spruce_log"}
+# the festival needles: the spruce leaves they stand for, to shears or silk touch only (vanilla's rule for leaves)
+NEEDLES_DROPS = {"festival_needles": "minecraft:spruce_leaves"}
+SHEARS_OR_SILK = {"condition": "minecraft:any_of", "terms": [
+    {"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}},
+    {"condition": "minecraft:match_tool", "predicate": {"predicates": {"minecraft:enchantments": [
+        {"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]}}}]}
 
 # id -> (pattern, key, count); key values are item ids or #tags
 RECIPES = {
@@ -71,8 +81,8 @@ ITEM_RECIPES = {
 
 # block tag -> our blocks in it
 TAGS = {
-    "leaves": ["ornament_leaves", "tinsel_leaves"],
-    "mineable/hoe": ["ornament_leaves", "tinsel_leaves"],
+    "leaves": ["ornament_leaves", "tinsel_leaves", "festival_needles"],
+    "mineable/hoe": ["ornament_leaves", "tinsel_leaves", "festival_needles"],
     "mineable/axe": ["firework_crate", "festival_marker", "festival_trunk"],
     "mineable/shovel": ["snowman", "snowman_b"],
     "mineable/pickaxe": ["lantern_post"],
@@ -92,6 +102,11 @@ def write(rel, data):
 
 
 def loot(block):
+    if block in NEEDLES_DROPS:
+        pool = {"rolls": 1, "bonus_rolls": 0,
+                "entries": [{"type": "minecraft:item", "name": NEEDLES_DROPS[block]}],
+                "conditions": [SHEARS_OR_SILK]}
+        return {"type": "minecraft:block", "pools": [pool], "random_sequence": f"{NS}:blocks/{block}"}
     pool = {"rolls": 1, "bonus_rolls": 0,
             "entries": [{"type": "minecraft:item", "name": TRUNK_DROPS.get(block, f"{NS}:{block}")}],
             "conditions": [{"condition": "minecraft:survives_explosion"}]}
@@ -121,7 +136,7 @@ def main():
     for item in ITEM_RECIPES:
         write(f"{NS}/recipe/{item}.json", recipe(item))
         n += 1
-    for b in TRUNK_DROPS:
+    for b in list(TRUNK_DROPS) + list(NEEDLES_DROPS):
         write(f"{NS}/loot_table/blocks/{b}.json", loot(b))
         n += 1
     for tag, blocks in TAGS.items():
