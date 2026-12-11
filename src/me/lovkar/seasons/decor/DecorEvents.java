@@ -273,6 +273,7 @@ public final class DecorEvents {
 
     private static void onServerTick(final ServerTickEvent.Post event) {
         drain(event.getServer());
+        StyleSweep.tick(event.getServer());           // the supporter looks' restyle (0.4.0), after the queued work
     }
 
     /**
@@ -437,6 +438,7 @@ public final class DecorEvents {
         StreetLights.clear();
         StreetWork.clear();
         StreetLamps.clear();
+        StyleSweep.clear();
     }
 
     private static void onLevelTick(final LevelTickEvent.Post event) {

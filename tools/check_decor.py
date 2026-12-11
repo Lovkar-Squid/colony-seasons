@@ -3,8 +3,9 @@
 1. Every decoration block the Decorator can place tells the ledger about changes: its class (or a parent in this
    repo) overrides onRemove and calls DecorLedger.blockChanged. Without it a light switched by hand would keep an
    old state in the ledger and the exact-state rule would leave the block up at take-down.
-2. Only DecorPlacer sets or clears blocks among the Decorator's code (the packages decor, ai, command): one place
-   holds the cell rule and the removal rule.
+2. Only DecorPlacer sets or clears blocks among the Decorator's code (the packages decor, ai, command, and styles,
+   0.4.0: the supporter looks are restyled through DecorPlacer.restyle): one place holds the cell rule, the removal
+   rule and the restyle rule.
 3. The festival marker registers itself with the ledger when placed and unregisters when it goes.
 4. Every decoration block the Decorator can place (its class or a parent) overrides getDrops and passes its drops
    through DecorDrops.filter (S10d: a free decoration, the gift pile and the crate drop nothing when broken).
@@ -23,6 +24,8 @@ PLACEABLE = {
     "fairy_lights": "LitWallDecorationBlock", "ornament_leaves": "OrnamentLeavesBlock", "tinsel_leaves": "OrnamentLeavesBlock",
     "tree_star": "TreeStarBlock", "large_star": "LargeStarBlock", "gift_pile": "GiftPileBlock", "firework_crate": "FireworkCrateBlock",
     "festival_trunk": "FestivalTrunkBlock",
+    # the festival tree's needles in a supporter look (0.4.0, S2): in place of the tree's spruce leaves, no item
+    "festival_needles": "FestivalNeedlesBlock",
     # the storeroom's dressing in the Workshop (S10g2): no item, placed for free
     "storage_box": "StorageBoxBlock", "storage_coil": "StorageCoilBlock",
     # the street pieces on the spots marked with the Decorator's wand and the street lights (0.2.0, Q11)
@@ -78,7 +81,7 @@ def main():
             print(f"  !! {block_id} ({cls}) does not pass its drops through DecorDrops.filter from getDrops")
             bad += 1
     base = REPO / "src" / "me" / "lovkar" / "seasons"
-    for folder in ("decor", "ai", "command"):
+    for folder in ("decor", "ai", "command", "styles"):
         for java in sorted((base / folder).glob("*.java")):
             if java.name == "DecorPlacer.java":
                 continue
