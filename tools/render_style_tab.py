@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw
 import paths
 
 SCALE = 5            # screen pixels per GUI pixel: the tab's 0.8 text scale lands on whole pixels (4 per font pixel)
-DATE = "2026-12-11"
+DATE = os.environ.get("RENDER_DATE", "2026-12-11")
 BLACK = (0, 0, 0)
 GREY = (0x70, 0x70, 0x70)          # DecoratorStyleWindow.GREY: a row that cannot be taken, the notes
 DARK_GOLD = (0x8A, 0x64, 0x00)     # DecoratorStyleWindow.DARK_GOLD: the owner's name in the plaque preview

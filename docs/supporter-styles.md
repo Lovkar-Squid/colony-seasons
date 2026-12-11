@@ -90,8 +90,10 @@ Each fact below was checked against the code on 11 Dec. Line numbers are from 75
 | `plaque` | boolean, default `true` | 3 |
 
 - The display names live in `en_us.json` only, under `com.colony_seasons.style.<part>.<id>`.
-  - S1 writes placeholder names ("Palette 1" and so on).
-  - S3 replaces them with the design's names. Ids stay put, so saves never change.
+  - S1 wrote placeholder names ("Palette 1" and so on).
+  - S3 replaced them with the design's names, in the order of its `NOTES.md`: `palette_1` Sea green, `palette_2` Ice blue,
+    `palette_3` Plum, `palette_4` Copper; `shape_1` North star, `shape_2` Snow crystal, `shape_3` Sunburst. Ids stay put,
+    so saves never change.
 - Tier names (Waker, Colossus, Titan) are proper nouns and are written as they are.
 - The star also has a block-only value `signal`. It cannot be chosen: with style `mantle` the star is always `signal`, and the
   Star rows show "Signal star (Mantle)" instead.
@@ -186,7 +188,7 @@ in order:
 | 1 | `s` has `STYLE` | `look.style` |
 | 2 | `s` has `FINISH` | `gold` for style gold, `mantle` for style mantle, `classic` otherwise. A palette does not change the stars, gifts or crate. |
 | 3 | `s` has `SHAPE` | `signal` when the style is mantle, `look.star` otherwise |
-| 4 | `s` is `minecraft:spruce_leaves` and the needles finish is not classic | `festival_needles[finish=…]`. Gold maps to classic needles unless `NOTES.md` asks for gilded needles; S3 decides that in `Styles.NEEDLES_GOLD`. |
+| 4 | `s` is `minecraft:spruce_leaves` and the needles finish is not classic | `festival_needles[finish=…]`. Gold maps to gold-tipped needles: the owner asked for them on 11 Dec, so `StyleRules.NEEDLES_GOLD` is true (it is the one switch). |
 | 5 | `s` is `festival_needles` and the finish becomes classic | `DecorPlacer.normalise(spruce_leaves[persistent=true])` |
 
 - Under `mantle` the wall decorations use the Mantle palette (rule 1), so the colony matches its tree. See owner question
@@ -456,10 +458,28 @@ S4 and S5 can run beside S3. S6 is last. Each chunk's brief is in the workflow's
 - **Q2.** Street pieces (snowmen, lantern posts, street garland and lights) stay Classic in 0.4.0. Should they get the looks later?
 - **Q3.** Who may change the look? Default: anyone with the hut-managing right (as for the other hut settings). The tier is
   always the owner's. Owner-only is a one-line change.
-- **Q4.** Gold needles: green needles with gold ornaments (default), or gilded needle tips too?
+- **Q4.** Gold needles: answered on 11 Dec, gilded needle tips too (`StyleRules.NEEDLES_GOLD = true`).
 - **Q5.** Plaque default: on for a Titan colony until switched off (default), or off until switched on?
 
 ## 12. Looks still to be seen by the owner
 
-(Filled in by S3, S4 and S5: every texture, palette, shape, bitmap or model the builder had to draw because the design folder
-did not have it, with its file and a render.)
+Everything below was drawn by the builder because the design folder (`design/supporter/` of the main checkout) does not have it.
+Every other texture, palette, shape and model comes from the design: the palette table is `tools/textures/styles.py`, and a
+check against the design's PNGs found all 103 wall, ornament, tinsel and needle textures and all eight star textures
+pixel-identical. Renders are in `docs/renders/supporter/` (made by `bash tools/render_decor.sh supporter`).
+
+### S3 (the looks)
+
+| Piece | File | Render |
+|---|---|---|
+| Gold needles: green needles with gold tips (the owner's wish of 11 Dec; 8 tips of two pixels each on 160 needle pixels; the greens are the game's spruce tint on the leaf's six grey levels, so they sit beside the tinted ornament leaves without a seam) | `textures/block/gold_leaves.png` (from `styles.py` `gold_leaves()`), models `festival_needles_gold`, `festival_needles` blockstate | `2026-12-12-s3-gold-needles.png` (the design's Gold row above, the mod's Gold row below), `2026-12-12-s3-tree-gold.png` |
+| Gold gift piles: three boxes in yellow gold, white gold and bronze with white gold, yellow gold and purple velvet ribbons | `gift_red_gold.png`, `gift_green_gold.png`, `gift_blue_gold.png`, model `gift_pile_gold` | `2026-12-12-s3-pieces-gold.png` |
+| Gold firework crate: gold boards, a purple burst, gold straw and rocket paper | `firework_crate_side_gold.png`, `firework_crate_top_gold.png`, `firework_tube_gold.png`, model `firework_crate_gold` | `2026-12-12-s3-pieces-gold.png` |
+| Models of the stars: the design's star textures are used as drawn, but the models are built by `tools/textures/tree.py` (a slab per plane with a few core boxes, as the Classic star), not the design's one box per pixel row | `tree_star_<shape>[_lit]`, `large_star_{lower,upper}_<shape>[_lit]` | `2026-12-12-s3-sheet-stars.png` |
+| The festival needles' blockstate and the Mantle models of the ornament and tinsel leaves (the design only has the Mantle needle texture) | `festival_needles.json`, `festival_needles_mantle.json`, `*_mantle*.json` | `2026-12-12-s3-tree-mantle.png`, `2026-12-12-s3-tree-mantle-night.png` |
+
+Decisions to look at: the Gold finish does not change the stars (the Classic star is already in the design's gold palette);
+Mantle shows the Classic gift pile and crate (the design keeps them as shipped); the Mantle planter in polished blackstone
+and the soul lanterns of the design's Mantle tree are vanilla swaps in a Titan blueprint and are not part of S3.
+`mantle_leaves.png` is the design's texture: the game's spruce-leaf layout in six dark tones.
+
