@@ -319,6 +319,9 @@ bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: 
                                       # states (no supporter, Colossus, Titan with Mantle, a tier that dropped, looks off), drawn
                                       # from the real layout, lang lines, rule table, MineColonies textures and vanilla font; no
                                       # game client, so the scrollbar and the check mark's glyph are approximations
+bash tools/render_styles.sh           # docs/screenshots/<date>-s2-look-*.png and -s2-looks-sheet.png: the close-up scene of
+                                      # render_decor.py in each look of the table (S2's PLACEHOLDER recolours) and Mantle at
+                                      # night, with the design's renderer and Blender; leaf colours from LeafColors.java
 ```
 
 The storeroom's pieces and spots (S10g1). `csspots` reads the spot tags the way the Decorator will (`decor/StoreroomSpots.java`
