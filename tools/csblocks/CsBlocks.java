@@ -9,9 +9,11 @@ import me.lovkar.seasons.block.LanternStringBlock;
 import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.SeasonsBlocks;
+import me.lovkar.seasons.block.StyleProps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -24,7 +26,9 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -62,7 +66,7 @@ import java.util.UUID;
 /**
  * Headless check of the decoration blocks (chunk S2) on the dedicated test server:
  * <ul>
- *   <li>every block and its item are registered, the creative tab lists all eleven, every block state has a
+ *   <li>every block and its item are registered, the creative tab lists every decoration, every block state has a
  *       variant in its blockstate file (and every model it names is in the jar), a crafting recipe makes each one;</li>
  *   <li>placed by hand (a fake player using the item on a block face): the wall blocks in all four facings, the gift
  *       pile and the marker facing each of four players, the rest once; the large star as two halves;</li>
@@ -78,6 +82,10 @@ import java.util.UUID;
  *       upper half and the bulbs' in its lower one, one half switching both, room needed; the block-only street garland
  *       and street lights (no item, no collision, nothing dropped, the lights pop off with their fence); the Decorator's
  *       wand (one per stack, its recipe).</li>
+ *   <li>0.4.0, supporter looks (chunk S2): a block placed by hand is Classic (style, finish and shape); every styled state
+ *       drops the plain item; the festival needles (a Mantle tree's spruce leaves) have no item, every state a variant,
+ *       the leaves and hoe tags, no decay, a full leaf cube, spruce leaves to shears and to silk touch and nothing by hand,
+ *       spruce leaves on pick-block.</li>
  * </ul>
  * Prints "[csblocks] CHECK ..." lines and "[csblocks] RESULT csblocks: PASS|FAIL", then halts. The words "error"
  * and "exception" stay out of the details: the rig takes such a line for a failure.
@@ -136,6 +144,8 @@ public class CsBlocks {
                 drops();
                 blockEntities();
                 lightInState();
+                festivalNeedles();
+                styledDrops();
                 setOutLights();
             } else if (ticks == LIGHT_ON_CHECK) {
                 lightsOnThenSwitchOff();
@@ -204,6 +214,7 @@ public class CsBlocks {
         final List<DeferredBlock<? extends Block>> all = new ArrayList<>(SeasonsBlocks.ALL);
         all.add(SeasonsBlocks.STREET_GARLAND);
         all.add(SeasonsBlocks.STREET_LIGHTS);
+        all.add(SeasonsBlocks.FESTIVAL_NEEDLES);
         for (final DeferredBlock<? extends Block> block : all) {
             final Path path = file.findResource("assets", NS, "blockstates", name(block) + ".json");
             if (!Files.exists(path)) {
@@ -342,6 +353,7 @@ public class CsBlocks {
                     checkEq("colour order along the wall: " + where, placed.getValue(LanternStringBlock.VARIANT),
                             LanternStringBlock.variantAt(at, facing));
                 }
+                check("placed by hand is Classic: " + where, classic(placed), placed.toString());
                 check("no collision: " + where, placed.getCollisionShape(level, at).isEmpty(), shape(placed, at));
                 checkEq("breaks at once: " + where, placed.getDestroySpeed(level, at), 0.0F);
                 // the wall goes: the decoration pops off and drops as an item
@@ -387,6 +399,7 @@ public class CsBlocks {
                 final String where = name(block) + " placed by a player looking " + look;
                 check("placed by hand: " + where, r.consumesAction() && placed.is(block.get())
                         && placed.getValue(HorizontalDirectionalBlock.FACING) == look.getOpposite(), r + " -> " + placed);
+                check("placed by hand is Classic: " + where, classic(placed), placed.toString());
                 if (block == SeasonsBlocks.FESTIVAL_MARKER) {
                     check("no collision: " + where, placed.getCollisionShape(level, at).isEmpty(), shape(placed, at));
                     final BlockEntity be = level.getBlockEntity(at);
@@ -415,6 +428,7 @@ public class CsBlocks {
             if (placed.hasProperty(Lights.LIT)) {
                 check("comes on when placed: " + name(block), placed.getValue(Lights.LIT), placed.toString());
             }
+            check("placed by hand is Classic: " + name(block), classic(placed), placed.toString());
             k++;
             if (block == SeasonsBlocks.TREE_STAR) {
                 check("no collision: tree_star", placed.getCollisionShape(level, at).isEmpty(), shape(placed, at));
@@ -445,6 +459,7 @@ public class CsBlocks {
         check("placed by hand: large_star, two halves", r.consumesAction() && lower.is(star) && upper.is(star)
                 && lower.getValue(LargeStarBlock.HALF) == DoubleBlockHalf.LOWER && upper.getValue(LargeStarBlock.HALF) == DoubleBlockHalf.UPPER
                 && lower.getValue(Lights.LIT) && upper.getValue(Lights.LIT), lower + " / " + upper);
+        check("placed by hand is Classic: large_star, both halves", classic(lower) && classic(upper), lower + " / " + upper);
         check("no collision: large_star", lower.getCollisionShape(level, at).isEmpty() && upper.getCollisionShape(level, at.above()).isEmpty(),
                 shape(lower, at) + " / " + shape(upper, at.above()));
         // switching one half switches both
@@ -550,6 +565,89 @@ public class CsBlocks {
         checkEq("the wand stacks to one", new ItemStack(wand).getMaxStackSize(), 1);
         final var recipe = level.getServer().getRecipeManager().byKey(id("decorators_wand"));
         check("recipe colony_seasons:decorators_wand", recipe.isPresent() && recipe.get().value().getResultItem(level.registryAccess()).is(wand), "");
+    }
+
+    // ------------------------------------------------------------------ supporter looks (0.4.0, chunk S2)
+    /** Every look property the state has is classic (a block placed by hand, from an item, from a blueprint). */
+    private static boolean classic(final BlockState state) {
+        return (!state.hasProperty(StyleProps.STYLE) || state.getValue(StyleProps.STYLE) == StyleProps.Style.CLASSIC)
+                && (!state.hasProperty(StyleProps.FINISH) || state.getValue(StyleProps.FINISH) == StyleProps.Finish.CLASSIC)
+                && (!state.hasProperty(StyleProps.SHAPE) || state.getValue(StyleProps.SHAPE) == StyleProps.Shape.CLASSIC);
+    }
+
+    /** A styled state drops the plain item, exactly as the Classic one (a look cannot be taken out of a colony). */
+    private void styledDrops() {
+        final BlockPos at = spot(30, 30);
+        int styled = 0;
+        final List<String> wrong = new ArrayList<>();
+        for (final DeferredBlock<? extends Block> block : SeasonsBlocks.ALL) {
+            for (final BlockState state : block.get().getStateDefinition().getPossibleStates()) {
+                if (classic(state) || state.hasProperty(LargeStarBlock.HALF) && state.getValue(LargeStarBlock.HALF) == DoubleBlockHalf.UPPER) {
+                    continue;
+                }
+                styled++;
+                final List<ItemStack> drops = Block.getDrops(state, level, at, null);
+                if (!one(drops, block.get().asItem())) {
+                    wrong.add(state + " -> " + drops);
+                }
+            }
+        }
+        check("every styled state drops the plain item", styled > 0 && wrong.isEmpty(),
+                styled + " styled states" + (wrong.isEmpty() ? "" : ", " + wrong.size() + " wrong, e.g. " + wrong.get(0)));
+        final List<String> withLook = new ArrayList<>();
+        for (final DeferredBlock<? extends Block> block : SeasonsBlocks.ALL) {
+            if (!classic(block.get().defaultBlockState())) {
+                withLook.add(name(block));
+            }
+        }
+        check("every default state is Classic", withLook.isEmpty(), withLook.toString());
+        checkEq("the look properties of the styled blocks (wreath, ornament leaves, star shape, large star, gifts, crate, lantern post)",
+                SeasonsBlocks.WREATH.get().defaultBlockState().hasProperty(StyleProps.STYLE) + " "
+                        + SeasonsBlocks.ORNAMENT_LEAVES.get().defaultBlockState().hasProperty(StyleProps.STYLE) + " "
+                        + SeasonsBlocks.TREE_STAR.get().defaultBlockState().hasProperty(StyleProps.SHAPE) + " "
+                        + SeasonsBlocks.LARGE_STAR.get().defaultBlockState().hasProperty(StyleProps.FINISH) + " "
+                        + SeasonsBlocks.GIFT_PILE.get().defaultBlockState().hasProperty(StyleProps.FINISH) + " "
+                        + SeasonsBlocks.FIREWORK_CRATE.get().defaultBlockState().hasProperty(StyleProps.FINISH) + " "
+                        + SeasonsBlocks.LANTERN_POST.get().defaultBlockState().hasProperty(StyleProps.STYLE),
+                "true true true true true true false");
+    }
+
+    /** The festival needles (0.4.0): a Mantle tree's spruce leaves, no item, the drops and tags of the leaves they stand for. */
+    private void festivalNeedles() {
+        final Block needles = SeasonsBlocks.FESTIVAL_NEEDLES.get();
+        check("festival_needles: no item, in no list", BuiltInRegistries.ITEM.getOptional(id("festival_needles")).isEmpty()
+                && needles.asItem() == Items.AIR && SeasonsBlocks.ALL.stream().noneMatch(d -> d == SeasonsBlocks.FESTIVAL_NEEDLES), "");
+        checkEq("festival_needles: its one property, classic by default", needles.defaultBlockState().getProperties().size() + " "
+                + needles.defaultBlockState().getValue(StyleProps.FINISH).getSerializedName(), "1 classic");
+        final BlockPos at = spot(12, 32);
+        level.setBlock(at, needles.defaultBlockState().setValue(StyleProps.FINISH, StyleProps.Finish.MANTLE), Block.UPDATE_ALL);
+        final BlockState placed = level.getBlockState(at);
+        check("festival_needles: set in the world", placed.is(needles) && placed.getValue(StyleProps.FINISH) == StyleProps.Finish.MANTLE,
+                placed.toString());
+        check("festival_needles: full leaf cube", placed.isCollisionShapeFullBlock(level, at), "collision is the whole block");
+        check("festival_needles: leaves tags", placed.is(BlockTags.LEAVES) && placed.is(BlockTags.MINEABLE_WITH_HOE),
+                "#minecraft:leaves and #minecraft:mineable/hoe");
+        check("festival_needles: never decays", !placed.isRandomlyTicking() && !placed.hasProperty(BlockStateProperties.DISTANCE)
+                && !placed.hasProperty(BlockStateProperties.PERSISTENT) && !placed.hasProperty(BlockStateProperties.WATERLOGGED),
+                placed.getProperties().toString());
+        check("festival_needles: pick-block gives spruce leaves", needles.getCloneItemStack(level, at, placed).is(Items.SPRUCE_LEAVES), "");
+        final ItemStack shears = new ItemStack(Items.SHEARS);
+        final ItemStack silk = new ItemStack(Items.DIAMOND_HOE);
+        silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        for (final StyleProps.Finish finish : StyleProps.Finish.values()) {
+            final BlockState state = needles.defaultBlockState().setValue(StyleProps.FINISH, finish);
+            final List<ItemStack> byHand = Block.getDrops(state, level, at, null, player, ItemStack.EMPTY);
+            final List<ItemStack> sheared = Block.getDrops(state, level, at, null, player, shears);
+            final List<ItemStack> silky = Block.getDrops(state, level, at, null, player, silk);
+            check("festival_needles[" + finish.getSerializedName() + "]: spruce leaves to shears and to silk touch, nothing by hand",
+                    byHand.isEmpty() && one(sheared, Items.SPRUCE_LEAVES) && one(silky, Items.SPRUCE_LEAVES),
+                    "hand " + byHand + ", shears " + sheared + ", silk touch " + silky);
+        }
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private static boolean one(final List<ItemStack> drops, final Item item) {
+        return drops.size() == 1 && drops.get(0).is(item) && drops.get(0).getCount() == 1;
     }
 
     // ------------------------------------------------------------------ drops through the loot tables
