@@ -160,6 +160,9 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
         }
         head.hide();
         button.show();
+        // the layout's color="black" sets BlockUI's disabled text colour to black too, and the button keeps its texture
+        // when disabled: a row that cannot be taken (locked, or looks off) is greyed here; the chosen row has its own colour
+        button.setColors(BLACK, BLACK, GREY);
         button.setText(entry.text());
         if (entry.clickable()) {
             button.enable();
