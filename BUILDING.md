@@ -304,6 +304,10 @@ bash tools/probe.sh csstyles choose   # every answer of ChooseStylePayload.apply
                                       # Workshops; the Style tab's bytes read back through its view; a tier change marks the hut
 bash tools/restart.sh csstyles        # the choice and the look shown survive a restart, an unknown id is kept (also through a save),
                                       # a hand-written version 2 file reads with one warning, a deleted colony's row is dropped
+bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: a layout preview of the Style tab for five owner
+                                      # states (no supporter, Colossus, Titan with Mantle, a tier that dropped, looks off), drawn
+                                      # from the real layout, lang lines, rule table, MineColonies textures and vanilla font; no
+                                      # game client, so the scrollbar and the check mark's glyph are approximations
 ```
 
 The storeroom's pieces and spots (S10g1). `csspots` reads the spot tags the way the Decorator will (`decor/StoreroomSpots.java`
