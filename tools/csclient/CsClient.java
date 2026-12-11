@@ -6,6 +6,8 @@ import me.lovkar.seasons.SeasonsClientConfig;
 import me.lovkar.seasons.calendar.Season;
 import me.lovkar.seasons.colony.DecoratorInfoModule;
 import me.lovkar.seasons.colony.DecoratorInfoModuleView;
+import me.lovkar.seasons.colony.DecoratorStyleModule;
+import me.lovkar.seasons.colony.DecoratorStyleModuleView;
 import me.lovkar.seasons.colony.SquareAssignmentModule;
 import me.lovkar.seasons.colony.SquareAssignmentModuleView;
 import me.lovkar.seasons.colony.SquareInfoModule;
@@ -98,7 +100,7 @@ public class CsClient {
     /** The window classes of the mod's client package: a dedicated server reads the pages' views, and never loads these. */
     private static final List<String> WINDOW_CLASSES = List.of("me.lovkar.seasons.client.TownSquareInfoWindow",
             "me.lovkar.seasons.client.SquareAssignmentWindow", "me.lovkar.seasons.client.DecoratorInfoWindow",
-            "me.lovkar.seasons.client.DecoratorStorageWindow");
+            "me.lovkar.seasons.client.DecoratorStorageWindow", "me.lovkar.seasons.client.DecoratorStyleWindow");
     /** The client half of the snowed-over ground: its rules are asked on the server by this probe, its models never are. */
     private static final List<String> SNOW_CLASSES = List.of("me.lovkar.seasons.client.SeasonsClient", "me.lovkar.seasons.client.WinterGround",
             "me.lovkar.seasons.client.SnowedModel", "me.lovkar.seasons.client.SnowQuads");
@@ -130,6 +132,15 @@ public class CsClient {
         calendarView.deserialize(calendar);
         check("Q5: the Workshop's Calendar page reads back its empty packet: the line says no square", calendar.readableBytes() == 0
                 && calendarView.info().squareKind() == DecoratorInfoModule.SQUARE_NONE, calendar.readableBytes() + " bytes left");
+
+        // 0.4.0 S1: the Workshop's Style page, from a module with no hut yet (looks on by default, nobody supports, all Classic)
+        final RegistryFriendlyByteBuf style = buffer(server);
+        new DecoratorStyleModule().serializeToView(style);
+        final DecoratorStyleModuleView styleView = new DecoratorStyleModuleView();
+        styleView.deserialize(style);
+        check("S1: the Workshop's Style page reads back its empty packet to the last byte", style.readableBytes() == 0
+                && styleView.tab().equals(DecoratorStyleModule.tab(null, null)) && styleView.tab().parts().size() == 3,
+                style.readableBytes() + " bytes left, " + styleView.tab());
 
         final ClassLoader loader = SquareInfoModuleView.class.getClassLoader();
         final MethodHandle find = findLoadedClass();

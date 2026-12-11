@@ -47,6 +47,7 @@ bash tools/probe.sh csclient              # the client config is registered, not
                                          # Q5: the Town Square's pages and the Calendar page read back their empty packets through their views, and no
                                          # window class of the client package has been loaded (asked of the class loader, with a positive control);
                                          # Q11: nor the wand's outline view (client/WandMarks), and the marks' packet reads back without it;
+                                         # S1: the Workshop's Style page reads back its empty packet, its window class not loaded;
                                          # SN1: the rules of the snowed-over ground on real places (the tags as a server loads them, height maps, a
                                          # chunk border, a desert, the Town Square's five levels on grass and on stone, 25 huts of five styles), none
                                          # of its client classes loaded, and what one decision costs
@@ -286,6 +287,23 @@ bash tools/probe.sh csstorage    # S0 the pasted racks are the Workshop's contai
                                  # request for the rockets themselves
 bash tools/restart.sh csstorage  # two steps (the first in creative, free) and the stock at the cap, a restart: the step, the 12 racks
                                  # at 45 slots and the stock are back, no request, a third step works
+```
+
+The supporter looks' server side (0.4.0 S1). `csstyles` builds a colony by hand: a town hall, two Decorator's Workshops, the
+owner, an officer and a stranger as fake players. It never reads the real supporter list: it sets its own listing with a
+made-up salt and hashes (`Supporters.listingForTests`), so no supporter, real salt or real hash is in this repository.
+
+```bash
+bash tools/probe.sh csstyles tiers    # seeded supporterLooks=false: no read of the list is ever started and every colony is Classic;
+                                      # the list's parser (salt, tiers, booster tag, broken entries, short hash, a hash listed twice
+                                      # keeps its higher tier), the hash against a value worked out by hand, the look in force per tier
+                                      # (each part clamped on its own), the start grace (the look shown until the list is read)
+bash tools/probe.sh csstyles choose   # every answer of ChooseStylePayload.apply (too far, unloaded, no colony, no building, no right,
+                                      # not a Workshop, looks off, unknown part or value, locked for the OWNER's tier, too fast): a
+                                      # refusal saves nothing and marks no hut; a good choice is in the file at once and marks both
+                                      # Workshops; the Style tab's bytes read back through its view; a tier change marks the hut
+bash tools/restart.sh csstyles        # the choice and the look shown survive a restart, an unknown id is kept (also through a save),
+                                      # a hand-written version 2 file reads with one warning, a deleted colony's row is dropped
 ```
 
 The storeroom's pieces and spots (S10g1). `csspots` reads the spot tags the way the Decorator will (`decor/StoreroomSpots.java`

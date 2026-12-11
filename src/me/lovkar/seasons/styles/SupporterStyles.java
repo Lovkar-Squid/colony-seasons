@@ -32,7 +32,7 @@ public final class SupporterStyles {
     public static final long GRACE_MS = StyleRules.GRACE_MS;
 
     /** How often, in game ticks, the rows of colonies MineColonies deleted are looked for. */
-    static final int DROP_INTERVAL = 1200;
+    public static final int DROP_INTERVAL = 1200;
 
     /** When this server started (ServerStartedEvent), in wall-clock milliseconds; 0 before it did. */
     private static volatile long startedAt;

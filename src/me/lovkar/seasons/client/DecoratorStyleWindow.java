@@ -39,9 +39,11 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
     private static final ResourceLocation LAYOUT = ResourceLocation.fromNamespaceAndPath(ColonySeasons.MODID, "gui/decorator_style.xml");
     private static final int BLACK = 0x000000;
     private static final int GREY = 0x707070;
+    /** The plaque's name line is gold on the real plaque; a darker gold reads on the window's paper. */
+    private static final int DARK_GOLD = 0x8A6400;
 
-    /** What one row of the list is. */
-    enum Kind { HEAD, OPTION, NOTE }
+    /** What one row of the list is: a group's head, a look's button, a grey line, the plaque preview's name. */
+    enum Kind { HEAD, OPTION, NOTE, NAME }
 
     /**
      * One row: a group's head, a choosable look, or a line of text.
@@ -56,6 +58,10 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
 
         static Entry note(final Component text) {
             return new Entry(Kind.NOTE, text, "", "", 0, true, false);
+        }
+
+        static Entry name(final Component text) {
+            return new Entry(Kind.NAME, text, "", "", 0, true, false);
         }
     }
 
@@ -142,7 +148,11 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
         if (entry.kind() != Kind.OPTION) {
             head.show();
             head.setText(entry.text());
-            head.setColors(entry.kind() == Kind.HEAD ? BLACK : GREY);
+            head.setColors(switch (entry.kind()) {
+                case HEAD -> BLACK;
+                case NAME -> DARK_GOLD;
+                default -> GREY;
+            });
             button.hide();
             lock.hide();
             tier.hide();
@@ -192,7 +202,10 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
         out.add(option(tab, StyleRules.PLAQUE, StyleRules.ON, plaqueRank, tab.plaqueUnlocked(), tab.plaqueChosen(), tab.plaqueEffective()));
         out.add(option(tab, StyleRules.PLAQUE, StyleRules.OFF, plaqueRank, tab.plaqueUnlocked(), !tab.plaqueChosen(), !tab.plaqueEffective()));
         if (!tab.owner().isEmpty()) {
-            out.add(Entry.note(Component.translatable("com.colony_seasons.gui.style.plaque.preview", tab.owner())));
+            // the plaque's two lines as S4's plaque shows them (each fits a row: the name is at most 16 characters)
+            out.add(Entry.note(Component.translatable("com.colony_seasons.gui.style.plaque.preview")));
+            out.add(Entry.note(Component.translatable("com.colony_seasons.plaque.line1")));
+            out.add(Entry.name(Component.literal(tab.owner())));
         }
         return out;
     }
@@ -207,7 +220,7 @@ public class DecoratorStyleWindow extends AbstractModuleWindow<DecoratorStyleMod
         }
     }
 
-    /** One look's row: its name, a check mark when chosen, "(shown now)" when it is in force in place of the choice. */
+    /** One look's row: its name, a check mark when chosen (green while in force), "(in use)" when it is in force in place of the choice. */
     private static Entry option(final DecoratorStyleModule.Tab tab, final String part, final String id, final int rank, final boolean unlocked,
                                 final boolean chosen, final boolean shown) {
         MutableComponent text = Component.translatable(StyleRules.langKey(part, id));

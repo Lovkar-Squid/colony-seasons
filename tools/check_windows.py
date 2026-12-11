@@ -129,7 +129,9 @@ def check_rows(repo):
 
 
 # (layout, pane id, the list it sits under, lines it must hold, the lowest y it may reach)
-FOOTER_RULES = [("gui/decorator_info.xml", "links", "lines", 3, 236)]
+FOOTER_RULES = [("gui/decorator_info.xml", "links", "lines", 3, 236),
+                # 0.4.0 S1: the Style tab's "cosmetic only, the owner's tier" line
+                ("gui/decorator_style.xml", "footer", "rows", 3, 236)]
 LINE = 9   # the font's line height in font units
 
 
