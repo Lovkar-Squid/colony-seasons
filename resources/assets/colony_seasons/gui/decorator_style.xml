@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Workshop's Style tab (0.4.0, S1): the supporter looks of the colony's decorations. One scrolling list holds the
+     four groups (Look, Tree star, New Year fireworks, Plaque); a row is either a group's head or note (rowHead) or a look's
+     button (rowButton) with, when the owner's tier does not unlock it, a lock and the tier's name. -->
+<window xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/ldtteam/BlockUI/version/main/src/main/resources/assets/blockui/gui/block_ui.xsd"
+        size="190 244">
+
+    <image source="minecolonies:textures/gui/builderhut/builder_paper.png" size="190 244"/>
+    <text id="title" size="150 11" pos="20 13" color="black" textalign="MIDDLE"
+          label="$(com.colony_seasons.gui.style.title)"/>
+    <!-- supporter looks off, or the restyle running: the window fills it in -->
+    <text id="status" size="164 16" pos="13 26" color="black" textscale="0.8" wrap="true"/>
+
+    <!-- 12 rows of 13 px, so no row is ever half cut at the list's bottom edge -->
+    <list id="rows" size="168 156" pos="11 44">
+        <box size="100% 13" linewidth="0">
+            <text id="rowHead" size="150 11" pos="2 3" color="black" wrap="false"/>
+            <button id="rowButton" size="104 12" pos="2 0" color="black" textscale="0.8"
+                    source="minecolonies:textures/gui/builderhut/builder_button_medium_large.png"/>
+            <image id="rowLock" size="7 9" pos="110 1" source="minecolonies:textures/gui/research/locked_icon.png"/>
+            <text id="rowTier" size="40 11" pos="119 3" color="black" textscale="0.8" wrap="false"/>
+        </box>
+    </list>
+
+    <!-- the looks are cosmetic, the tier is the colony owner's: below the list and always in view -->
+    <text id="footer" size="164 27" pos="13 203" color="black" textscale="0.8" wrap="true"/>
+</window>

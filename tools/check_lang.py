@@ -17,14 +17,18 @@ import pathlib
 import re
 import sys
 
-# key prefixes that are completed at runtime, and the enum each one is completed from:
-# (prefix, source file, the regex that finds the ids in it)
+# key prefixes that are completed at runtime, and what each one is completed from:
+# (prefix, source file[, how the ids are read from it: an enum's ids by default])
 BUILT = [
     ("com.colony_seasons.season.", "src/me/lovkar/seasons/calendar/Season.java"),
     # chunks that build keys from an enum add ("com.colony_seasons.<group>.", "src/me/lovkar/seasons/<path>/<Enum>.java") here
+    # 0.4.0 S1: a supporter look's name, com.colony_seasons.style.<part>.<id>, one per row of StyleRules.TABLE
+    ("com.colony_seasons.style.", "src/me/lovkar/seasons/styles/StyleRules.java", "rows"),
 ]
 
 ENUM_ID = re.compile(r'^\s*[A-Z][A-Z_0-9]*\("([a-z_]+)"', re.M)
+# a row of a rule table: new Row("<part>", "<id>", <rank>)
+ROW_ID = re.compile(r'\bnew Row\("([a-z_]+)",\s*"([a-z0-9_]+)"')
 LITERAL = re.compile(r'"(com\.[a-z_]+\.[A-Za-z0-9_.]+)"')
 JOINED = re.compile(r'"(com\.[a-z_]+\.[A-Za-z0-9_.]*\.)"\s*\+')
 IN_XML = re.compile(r'\$\((com\.[A-Za-z0-9_.]+)\)')
@@ -35,6 +39,13 @@ def ids_in(path):
     if not path.exists():
         return []
     return ENUM_ID.findall(path.read_text(encoding="utf-8"))
+
+
+def rows_in(path):
+    """The rows of a rule table as "<part>.<id>", in the order it lists them."""
+    if not path.exists():
+        return []
+    return [f"{part}.{one}" for part, one in ROW_ID.findall(path.read_text(encoding="utf-8"))]
 
 
 def check(repo):
@@ -48,6 +59,7 @@ def check(repo):
         have |= set(json.loads(one.read_text(encoding="utf-8")).keys())
 
     wanted = {}          # key -> where it was asked for
+    missing_sources = []  # a BUILT source that completes nothing (moved or renamed): its keys could not be checked
 
     def want(key, where):
         wanted.setdefault(key, where)
@@ -60,11 +72,15 @@ def check(repo):
                 want(key, java.name)
         for prefix in JOINED.findall(text):
             known = False
-            for pre, source in BUILT:
+            for pre, source, *how in BUILT:
                 if prefix != pre:
                     continue
                 known = True
-                for one in ids_in(repo / source):
+                completions = rows_in(repo / source) if how == ["rows"] else ids_in(repo / source)
+                if not completions:
+                    print(f"  !! {java.name} builds keys from '{prefix}' and {source} gives no ids")
+                    missing_sources.append(source)
+                for one in completions:
                     want(prefix + one, java.name)
             if not known:
                 print(f"  ?  {java.name} builds keys from '{prefix}' and this checker does not "
@@ -112,7 +128,7 @@ def check(repo):
         print(f"  !! MISSING  {key}   (asked for in {wanted[key]})")
     for key in spare:
         print(f"  -  spare    {key}")
-    return len(missing)
+    return len(missing) + len(missing_sources)
 
 
 if __name__ == "__main__":
