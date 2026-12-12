@@ -101,7 +101,30 @@ public final class Fireworks {
      * One rocket of a running show. {@code paid} is the rocket taken from the Decorator's stock for it (empty for a free
      * one), so a rocket that never takes off goes back to {@code colony}'s Workshop ({@link #refund}).
      */
-    private record Pending(ResourceKey<Level> dimension, BlockPos at, ItemStack rocket, int delay, ItemStack paid, int colony) {
+    private record Pending(ResourceKey<Level> dimension, BlockPos at, ItemStack rocket, int delay, ItemStack paid, int colony, Run run) {
+    }
+
+    /**
+     * One New Year show that may end in a supporter emblem ({@link Emblems}): the rockets of it still in the queue
+     * ({@code left}) and how many of them took off. When the last one has left the queue and at least one flew, the
+     * emblem follows {@link Emblems#DELAY} ticks later ({@link #tickQueue}). A show of another festival, and the lit tree's
+     * greeting rockets, have no run.
+     */
+    private static final class Run {
+        final ResourceKey<Level> dimension;
+        final int colony;
+        final BlockPos site;
+        int left;
+        int flown;
+        /** Ticks to the emblem once the queue is through with the show; -1 while rockets are still waiting in it. */
+        int wait = -1;
+
+        Run(final ResourceKey<Level> dimension, final int colony, final BlockPos site, final int left) {
+            this.dimension = dimension;
+            this.colony = colony;
+            this.site = site;
+            this.left = left;
+        }
     }
 
     /**
@@ -125,6 +148,8 @@ public final class Fireworks {
     }
 
     private static final List<Pending> QUEUE = new ArrayList<>();
+    /** The New Year shows whose rockets are in the queue or whose emblem is still to come. */
+    private static final List<Run> RUNS = new ArrayList<>();
     private static LocalDateTime lastNow;
     private static long lastCountdown = -1;
     private static int shows;
@@ -191,6 +216,7 @@ public final class Fireworks {
             refund(server, p);
         }
         QUEUE.clear();
+        RUNS.clear();                                 // the shows that were still up end without their emblem
     }
 
     /**
@@ -217,6 +243,8 @@ public final class Fireworks {
 
     static void reset() {
         QUEUE.clear();
+        RUNS.clear();
+        Emblems.reset();
         WAITING.clear();
         lastNow = null;
         lastCountdown = -1;
@@ -224,20 +252,32 @@ public final class Fireworks {
 
     // ---------------------------------------------------------------- the clock
 
-    /** Every server tick: the rockets of running shows take off one by one. */
+    /**
+     * Every server tick: the rockets of running shows take off one by one, the emblem of a New Year show follows
+     * {@link Emblems#DELAY} ticks after its last rocket left the queue (only if one of its rockets flew), and the emblems
+     * that are up are drawn.
+     */
     static void tickQueue(final MinecraftServer server) {
-        if (QUEUE.isEmpty()) {
-            return;
+        if (!QUEUE.isEmpty()) {
+            flyRockets(server);
         }
+        if (!RUNS.isEmpty()) {
+            endShows(server);
+        }
+        Emblems.tick(server);
+    }
+
+    private static void flyRockets(final MinecraftServer server) {
         final List<Pending> next = new ArrayList<>();
         final Iterator<Pending> it = QUEUE.iterator();
         while (it.hasNext()) {
             final Pending p = it.next();
             if (p.delay() > 0) {
-                next.add(new Pending(p.dimension(), p.at(), p.rocket(), p.delay() - 1, p.paid(), p.colony()));
+                next.add(new Pending(p.dimension(), p.at(), p.rocket(), p.delay() - 1, p.paid(), p.colony(), p.run()));
                 continue;
             }
             final ServerLevel level = server.getLevel(p.dimension());
+            boolean flew = false;
             if (level == null || !level.hasChunkAt(p.at())) {
                 refund(server, p);                    // it cannot take off: the rocket it was made of goes back
             } else {
@@ -246,10 +286,36 @@ public final class Fireworks {
                         p.at().getY() + 1.1, p.at().getZ() + 0.5 + (random.nextDouble() - 0.5) * 1.5, p.rocket());
                 level.addFreshEntity(entity);
                 rockets++;
+                flew = true;
+            }
+            if (p.run() != null) {
+                p.run().left--;
+                p.run().flown += flew ? 1 : 0;
+                if (p.run().left <= 0) {
+                    p.run().wait = Emblems.DELAY;    // the last rocket has left the queue: the emblem's countdown starts
+                }
             }
         }
         QUEUE.clear();
         QUEUE.addAll(next);
+    }
+
+    /** The countdown of every New Year show whose queue is through: at zero its emblem is fired, if a rocket of it flew. */
+    private static void endShows(final MinecraftServer server) {
+        final Iterator<Run> it = RUNS.iterator();
+        while (it.hasNext()) {
+            final Run run = it.next();
+            if (run.wait < 0) {
+                continue;
+            }
+            if (run.wait-- > 0) {
+                continue;
+            }
+            it.remove();
+            if (run.flown > 0) {
+                Emblems.fire(server, run.dimension, run.colony, run.site);
+            }
+        }
     }
 
     /** True when a player is in the colony's claim (or the test says so). */
@@ -605,6 +671,8 @@ public final class Fireworks {
         }
         final IItemHandler store = hut.getItemHandlerCap();
         final boolean free = !SeasonsConfig.needsMaterials();
+        // the New Year shows end in the owner's emblem (a Colossus or Titan colony); no other show does
+        final Run run = what == Show.MIDNIGHT || newYearDays(CalendarManager.current()) ? new Run(level.dimension(), colony.getID(), site, 0) : null;
         int queued = 0;
         for (int i = 0; i < count; i++) {
             ItemStack rocket = free ? ItemStack.EMPTY : takeRocket(pack);
@@ -614,11 +682,15 @@ public final class Fireworks {
             if (!free && rocket.isEmpty()) {
                 break;
             }
-            queue(level, site, festive(rocket, level.getRandom()), i * LAUNCH_GAP_TICKS, rocket, colony.getID());
+            queue(level, site, festive(rocket, level.getRandom()), i * LAUNCH_GAP_TICKS, rocket, colony.getID(), run);
             queued++;
         }
         if (queued > 0) {
             shows++;
+            if (run != null) {
+                run.left = queued;
+                RUNS.add(run);
+            }
         }
         if (job != null) {
             if (queued > 0) {
@@ -638,13 +710,13 @@ public final class Fireworks {
             return;
         }
         for (int i = 0; i < count; i++) {
-            queue(level, site, festive(ItemStack.EMPTY, level.getRandom()), i * LAUNCH_GAP_TICKS * 2, ItemStack.EMPTY, colonyId);
+            queue(level, site, festive(ItemStack.EMPTY, level.getRandom()), i * LAUNCH_GAP_TICKS * 2, ItemStack.EMPTY, colonyId, null);
         }
     }
 
     private static void queue(final ServerLevel level, final BlockPos at, final ItemStack rocket, final int delay, final ItemStack paid,
-                              final int colony) {
-        QUEUE.add(new Pending(level.dimension(), at.immutable(), rocket, delay, paid.copy(), colony));
+                              final int colony, final Run run) {
+        QUEUE.add(new Pending(level.dimension(), at.immutable(), rocket, delay, paid.copy(), colony, run));
     }
 
     /** One rocket out of a handler, with its components (a rocket somebody made with stars keeps them). */
