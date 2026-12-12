@@ -529,6 +529,7 @@ Layout previews of the two marks head-on (not in-game captures): `docs/screensho
 Nothing new was drawn. The owner looked at S3's gold needles on 12 Dec and chose "a little more gold": the generator now
 gilds sixteen tips instead of eight (32 of the 160 needle pixels, exactly the 20 percent ceiling of `tools/check_models.py`,
 the rest green); the three-row comparison (the design's Gold row, the eight tips, the sixteen) is
-`docs/screenshots/2026-12-12-s6-gold-needles.png`, and the renders in `docs/renders/supporter/` were made again
-(`bash tools/render_decor.sh supporter needles`). All final renders are in `docs/renders/supporter/`; the two emblem layout
+`docs/screenshots/2026-12-12-s6-gold-needles.png`, and the renders in `docs/renders/supporter/` that show the Gold needles
+were made again (`bash tools/render_decor.sh supporter needles` for the trees, the walls and the comparison; the Gold tree
+at night, `pieces-gold` and `sheet-looks` in the review). All final renders are in `docs/renders/supporter/`; the two emblem layout
 previews are in `docs/screenshots/`. The owner's in-game checks are in `release/VERIFY.md`.

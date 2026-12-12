@@ -36,5 +36,6 @@ every earlier version, so nothing already standing changes by itself.
 
 - The street pieces (snowmen, lantern posts, the street garland and lights) stay Classic in 0.4.0.
 - The plaque is drawn for names up to 16 characters and is scaled down to fit; it has no glow.
-- If the supporter list cannot be read, a colony keeps the look it last showed until the list is read, then follows it.
+- After a server start a colony keeps the look it last showed until the supporter list is read, for at most 10 minutes;
+  if the list still cannot be read then, it shows Classic. A failed later read keeps the list read last.
 - The limits of 0.3.0 still hold (one main Town Square, the Winter Festival and New Year only, English only).

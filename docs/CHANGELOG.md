@@ -22,7 +22,7 @@ owner's tier on Lovkar's public supporter list (docs/supporter-styles.md is the 
 - **S3, the looks.** The design pass's palettes, Gold, the Mantle tree and eight star textures as the mod's own
   textures and models (`tools/textures/styles.py`, `tree.py`); drawn here where the design had nothing: the Gold needles,
   the Gold gift piles and firework crate and the models of the stars. On 12 Dec the owner chose "a little more gold" for the
-  Gold needles: sixteen gilded tips (32 of the 160 needle pixels) instead of eight, one in each 4 x 4 block of the texture;
+  Gold needles: sixteen gilded tips (32 of the 160 needle pixels) instead of eight, spread over the 4 x 4 blocks of the texture;
   `tools/check_models.py` keeps gold at 3 to 20 percent and green at 70 percent or more.
 - **S4, the plaque.** Block `supporter_plaque` (a dark board with a gold frame on a post), its block entity and a client
   renderer that draws "With the support of" in white and the owner's account name in gold. It is a soft fixture of the

@@ -286,8 +286,9 @@ NEEDLE_GRID = [
 ]
 MANTLE_NEEDLE_PAL = {"a": "#18493c", "b": "#154236", "c": "#10362c", "d": "#0a241e", "e": "#081f1a", "f": "#04120f"}
 GOLD_NEEDLE_PAL = {"a": "#3c5d3a", "b": "#3c5d3a", "c": "#335136", "d": "#223521", "e": "#223521", "f": "#1a2a1b"}
-# Sixteen tips, one in every 4 x 4 block of the texture (the owner, 12 Dec: "a little more gold" than the eight tips of
-# the first look): 32 of the 160 needle pixels, the 20 percent ceiling of tools/check_models.py, the rest green.
+# Sixteen tips, one in each 4 x 4 block of the texture but the bottom-left one, which has no needle two pixels tall; its
+# tip sits just above it, at (1, 11) beside (2, 10) (the owner, 12 Dec: "a little more gold" than the eight tips of the
+# first look): 32 of the 160 needle pixels, the 20 percent ceiling of tools/check_models.py, the rest green.
 GILD_TIPS = ((3, 1), (11, 2), (12, 6), (7, 6), (2, 10), (11, 10), (6, 13), (15, 14),
              (6, 1), (13, 1), (1, 6), (9, 4), (6, 10), (15, 11), (9, 13), (1, 11))   # tip pixel; the pixel below is the shade
 TIP, TIP_SHADE = "#f7d055", "#b27418"
