@@ -370,6 +370,8 @@ square at take-down like any square piece.
   - A counter `Emblems.bursts()` is there for the probe.
 - `docs/design.md:222` changes to say that the mod's own particles are the gift hearts and the supporter emblem at New
   Year (owner, 11 Dec 2026). It has no client switch, and vanilla's particle setting applies.
+  (Correction found in the S5 review: with the limiter overridden, as above, vanilla's client draws the emblem whatever the
+  particle setting is. design.md says so.)
 
 ## 7. Config
 

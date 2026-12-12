@@ -35,7 +35,9 @@ import java.util.function.Function;
  * turned to face each player (its normal is the horizontal direction from the site to that player), so everyone sees it
  * head-on. It is sent only to players within {@link #RANGE} blocks of the site, with the particle limiter overridden
  * (the default would drop it beyond 32 blocks), and drawn {@link #DRAWS} times, {@link #DRAW_GAP} ticks apart. The mod
- * has no client switch for it: vanilla's particle setting applies.</p>
+ * has no client switch for it. Vanilla's particle setting does not hide it either: the client draws a particle sent with
+ * the limiter overridden whatever that setting is (LevelRenderer.addParticleInternal), as it does for vanilla's own
+ * long-distance particles.</p>
  */
 public final class Emblems {
     private Emblems() {
