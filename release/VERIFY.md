@@ -301,6 +301,9 @@ sentence moved.
 16. Fireworks at dusk on New Year from the Decorator's rockets; with no rockets in his stock the dusk waits for them
     (rockets that reach his stock before the dusk ends still go up that evening). A countdown and a big show at
     midnight if the server runs through it (`events.midnightShow`).
+   The rockets of a New Year show (dusk, sparkle, midnight) leave from the square's site and from the roofs of the colony's
+   other buildings (open sky, inside the claim, never two in a row from one place), flight 2 or 3; the lit tree's
+   greeting stays at the square (csfestival newyear and square, csstyles emblem).
    Changed: "On New Year, watch the fireworks from the square at dusk. If the Decorator has no rockets yet, the show
    waits through the dusk for them." (README, What the player does). Proof: csfullcycle base (31 Dec and 1 Jan "the
    dusk show goes up from the Decorator's stock", "midnight: one midnight show", the countdown, the rocket stock
@@ -323,7 +326,7 @@ Notes from S7 (19 Nov 2026, probe `csfestival`, all modes and `tools/restart.sh 
 - 17: proven for the dusk shows. The Decorator stands at the tree and hands out gifts; on the New Year days he goes to
   the square and gets the rockets in, and on the evening the mixin keeps him up past bedtime until he has launched the
   dusk show there (then he goes to bed). Without the mixin (or when he is ill, hungry or it rains) the server launches
-  it from the square with his rockets. The midnight show comes at a real hour and always goes up from the server, so
+  it with his rockets (from the square and the roofs of the colony). The midnight show comes at a real hour and always goes up from the server, so
   "sets off the fireworks" holds for the dusk shows; say so if the page names the midnight show.
 - 18: the two festival sounds are made by `tools/sfx/*.py`.
 - 23: built in S7 (`festival/FestivalDirector`), proven by csfestival.

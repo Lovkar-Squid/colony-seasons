@@ -108,14 +108,23 @@ bash tools/probe.sh csfestival newyear        # the New Year dusk of the in-game
                                               # Decorator asleep in the rain: the server launches the show from the crate,
                                               # from his stock and free; Q13 (d): decorations from stock with paper and gunpowder
                                               # in the hut and no rockets, the dusk show flies rockets his own kit made (one paper
-                                              # and one gunpowder a batch of 3) and no request for the rockets is ever open
+                                              # and one gunpowder a batch of 3) and no request for the rockets is ever open;
+                                              # every New Year show (the sprinted dusk, the rain dusks, the kit's) leaves from
+                                              # at least 3 places across the colony, 8 blocks or more between the two furthest,
+                                              # each with open sky above it and inside the claim, never two rockets in a row from
+                                              # one place, flight 2 or 3, the finale (the emblem) fired once after the last
+                                              # rocket (the rain and kit dusks); the lit tree's greeting stays at the square's site; a
+                                              # rocket whose roof is not loaded at take-off leaves from the site, and goes back
+                                              # to the stock when the site is not loaded either
 bash tools/probe.sh csfestival square         # Q4: the same colony with a Town Square instead of the marker (its blueprint pasted
                                               # and registered as the main square, level 3, the Decorator assigned): the tree on
                                               # its tree cell, lit by a player and by the Decorator, the gifts, the gathering
                                               # (the crowd on the standing places of the gather tags, the hut as the leisure site
                                               # in the hours and off the list after them, the Decorator hosting outside the
                                               # tree's box), the gift pile at the gift cell and the one crate at the launch cell,
-                                              # the dusk shows from that crate and, once it is gone, from the launch tag's cell;
+                                              # the dusk shows from that crate and, once it is gone, from the launch tag's cell
+                                              # (the square's site, the first of the show's places; the rest are the roofs of the
+                                              # colony's other buildings, the same spread and finale checks as in newyear);
                                               # with the gather tags gone the crowd finds the ring again; the order Bare in the
                                               # window: the tree down, the gift pile and the crate stay and hand out gifts
 bash tools/restart.sh csfestival              # a gift taken and the tree lit, a restart: refused again, still lit, nothing repeated
@@ -327,7 +336,7 @@ bash tools/probe.sh csstyles emblem   # S5: the New Year emblem. A hand-built co
                                       # tier too low for the mark, a Waker, no supporter, the mark none or supporterLooks off; none
                                       # in the winter festival, with no rockets, with midnightShow off or the festival off; the
                                       # stock pays exactly the show's rockets; the rockets' burst height measured against
-                                      # Emblems.BURST_HEIGHT
+                                      # Emblems.BURST_HEIGHT (flight 2 or 3, each measured from the block it took off over)
 python -I tools/emblems.py --check    # the rows in Emblems.java: at most 24x24, 220 points, 4 colours (run by tools/checks.sh);
                                       # `python tools/emblems.py --write` makes them again from the design's PNGs (needs Pillow)
 bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: a layout preview of the Style tab for five owner

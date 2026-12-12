@@ -27,6 +27,9 @@ every earlier version, so nothing already standing changes by itself.
 - To know who supports, the server reads the public list at supporters.lovkarsquid.com every 10 minutes. It holds salted
   hashes and no names; the server only downloads the list and sends it no player data. New server setting `supporters.supporterLooks` (true) in
   `colony_seasons-server.toml`: false reads nothing and every colony shows Classic, the choices kept.
+- The New Year fireworks now go up from the rooftops all over the colony instead of from one spot on the square, one
+  rocket after another from a different place, and they fly higher. The lit tree's greeting still goes up from the
+  square, and the supporter mark still comes last, now higher in the sky.
 - Two new blocks: the festival tree needles (what a Gold or Mantle tree is made of in place of spruce leaves; they burn
   and break like spruce leaves and have no item) and the supporter plaque (no item and no drop; only the Decorator puts
   it up).

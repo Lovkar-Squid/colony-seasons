@@ -48,8 +48,9 @@ public final class Emblems {
     public static final int MAX_POINTS = 220;
 
     /**
-     * Ticks from the last rocket of a show leaving the queue to the emblem: a rocket flies about 20 to 30 ticks before it
-     * bursts ({@link #BURST_HEIGHT}), so the mark comes as the last bursts fade.
+     * Ticks from the last rocket of a show leaving the queue to the emblem: a rocket flies about 20 to 40 ticks before it
+     * bursts (flight 2 or 3, {@link #BURST_HEIGHT}), so the mark comes as the last bursts fade (the slowest flight 3
+     * rockets are still bursting in its first drawing).
      */
     public static final int DELAY = 30;
     /** The mark is drawn this many times, this many ticks apart: it hangs about 1.5 seconds. */
@@ -64,13 +65,15 @@ public final class Emblems {
     public static final int SPARK_EVERY = 4;
     /**
      * [MEASURED] How high above the launch block the show's rockets burst, in blocks. Measured on the rig (csstyles emblem,
-     * 12 Dec 2026): the probe follows every festive rocket of its shows to its last tick, and the mean over flight 1 (54
-     * rockets, 10 to 23 blocks, mean 16) and flight 2 (58 rockets, 23 to 38 blocks, mean 30), which the festive rockets
-     * take in turn, is 23. The mark is centred here, but never so low that its bottom row is nearer than {@link #FLOOR}
-     * blocks to the launch block. The probe holds this number between the lowest and the highest burst it measures and
-     * within 3 blocks of the mean, so a change in the rockets' flight shows up there.
+     * 12 Dec 2026, after the festival's rockets were given flight 2 or 3 and a show leaves from roofs all over the colony):
+     * the probe follows every festive rocket of its shows to its last tick, from the block it took off over, and the mean
+     * over flight 2 (54 rockets, 23 to 38 blocks, mean 30) and flight 3 (58 rockets, 37 to 56 blocks, mean 46), which the
+     * festive rockets take in turn, is 38. The mark is centred here above the mean height the show's rockets took off from
+     * (the square's launch block, or higher when the show went up from roofs), but never so low that its bottom row is
+     * nearer than {@link #FLOOR} blocks to the launch block. The probe holds this number between the lowest and the highest
+     * burst it measures and within 3 blocks of the mean, so a change in the rockets' flight shows up there.
      */
-    public static final double BURST_HEIGHT = 23.0;
+    public static final double BURST_HEIGHT = 38.0;
     /** Blocks the lowest row of a mark keeps above the launch block, however low the rockets burst. */
     public static final double FLOOR = 3.0;
 

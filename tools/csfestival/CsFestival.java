@@ -1162,6 +1162,7 @@ public class CsFestival {
             int lightings0;
             int rockets0;
             InteractionResult result;
+            final Flight greeting = new Flight();
 
             @Override
             void start() {
@@ -1178,6 +1179,7 @@ public class CsFestival {
 
             @Override
             boolean tick() {
+                greeting.sample();
                 return t >= 120;
             }
 
@@ -1191,6 +1193,8 @@ public class CsFestival {
                 check("the tree is lit by the player (saved)", festival().treeLit() && TreeLighting.BY_PLAYER.equals(festival().litBy()), festival().litBy());
                 checkEq("one lighting, with the chime", TreeLighting.lightings() - lightings0, 1);
                 checkEq("a few rockets went up from the square", Fireworks.rockets() - rockets0, Fireworks.LIGHTING_ROCKETS);
+                check("the tree's greeting leaves from the square's site, not from across the colony", greeting.allNear(Fireworks.site(level, colony), 1.5)
+                        && greeting.from.size() == Fireworks.LIGHTING_ROCKETS, greeting.from + " from " + Fireworks.site(level, colony));
                 invariant("lit by a player");
                 final InteractionResult again = click(one, firstOf(s -> s.is(SeasonsBlocks.FESTIVAL_TRUNK.get())));
                 checkEq("a second click on the lit tree lights nothing again", TreeLighting.lightings() - lightings0, 1);
@@ -1592,6 +1596,131 @@ public class CsFestival {
         check("rockets fit in the hut", ItemHandlerHelper.insertItemStacked(hut.getItemHandlerCap(), new ItemStack(Items.FIREWORK_ROCKET, n), false).isEmpty(), "");
     }
 
+    /**
+     * Where the rockets of a show take off and with which flight: every rocket entity is noted the first time it is seen
+     * (its entity id grows with the order of take-off, a rocket leaves every 6 ticks), so the places are the real ones, not
+     * what the mod says it queued. {@code sample()} runs in a step's {@code tick()}.
+     */
+    private final class Flight {
+        final Set<Integer> seen = new java.util.HashSet<>();
+        final List<Vec3> from = new ArrayList<>();
+        final List<Integer> flights = new ArrayList<>();
+        /** Samples taken; the sample the last new rocket was seen in; the show's finales (the emblem fired) counted from its first rocket, and the sample the first came in. */
+        int samples;
+        int lastRocketAt = -1;
+        int finales0 = -1;
+        int finaleAt = -1;
+
+        void sample() {
+            samples++;
+            final List<FireworkRocketEntity> up = new ArrayList<>(level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(marker).inflate(150)));
+            up.sort(java.util.Comparator.comparingInt(FireworkRocketEntity::getId));
+            for (final FireworkRocketEntity e : up) {
+                if (seen.add(e.getId())) {
+                    from.add(e.position());
+                    final net.minecraft.world.item.component.Fireworks own = e.getItem().get(net.minecraft.core.component.DataComponents.FIREWORKS);
+                    flights.add(own == null ? -1 : own.flightDuration());
+                    lastRocketAt = samples;
+                }
+            }
+            if (finales0 < 0 && !from.isEmpty()) {
+                finales0 = Fireworks.finales();
+            } else if (finales0 >= 0 && finaleAt < 0 && Fireworks.finales() > finales0) {
+                finaleAt = samples;
+            }
+        }
+
+        int finales() {
+            return finales0 < 0 ? 0 : Fireworks.finales() - finales0;
+        }
+
+        /** The place each rocket left from: the index of the first rocket that left less than 3 blocks (flat) from it (the jitter is under 1.1 blocks). */
+        List<Integer> places() {
+            final List<Integer> out = new ArrayList<>();
+            final List<Vec3> reps = new ArrayList<>();
+            for (final Vec3 v : from) {
+                int at = -1;
+                for (int i = 0; i < reps.size() && at < 0; i++) {
+                    at = Math.hypot(reps.get(i).x - v.x, reps.get(i).z - v.z) < 3.0 ? i : -1;
+                }
+                if (at < 0) {
+                    reps.add(v);
+                    at = reps.size() - 1;
+                }
+                out.add(at);
+            }
+            return out;
+        }
+
+        int distinct() {
+            return (int) places().stream().distinct().count();
+        }
+
+        /** The largest distance between two rockets' places, flat. */
+        double widest() {
+            double w = 0;
+            for (final Vec3 a : from) {
+                for (final Vec3 b : from) {
+                    w = Math.max(w, Math.hypot(a.x - b.x, a.z - b.z));
+                }
+            }
+            return w;
+        }
+
+        boolean allNear(final BlockPos pos, final double blocks) {
+            return !from.isEmpty() && from.stream().allMatch(v -> Math.hypot(v.x - (pos.getX() + 0.5), v.z - (pos.getZ() + 0.5)) <= blocks);
+        }
+    }
+
+    /**
+     * The fireworks of a New Year show, as the world saw them (design 5, "all over the colony and higher"): {@code rockets}
+     * took off; from at least 3 different places spread over the colony (at least 8 blocks between the two furthest) when the
+     * colony has 3 buildings in loaded chunks; each with open sky above it and inside the claim; never two in a row from one
+     * place; the festival's own rockets with flight 2 or 3.
+     */
+    private void checkSpread(final String what, final Flight f, final int rockets) {
+        checkEq("the rockets of the show took off, as seen (" + what + ")", f.from.size(), rockets);
+        if (rockets < 2) {
+            return;
+        }
+        final List<Integer> places = f.places();
+        final int buildings = colony.getServerBuildingManager().getBuildings().size();
+        if (buildings >= 3) {
+            check("they leave from at least 3 different places (" + what + ")", f.distinct() >= Math.min(3, rockets), f.distinct() + " places, " + buildings + " buildings");
+            check("the places are spread over the colony: the furthest two are 8 blocks apart or more (" + what + ")", f.widest() >= 8.0,
+                    String.format("%.1f blocks", f.widest()));
+        }
+        boolean sky = true;
+        boolean inside = true;
+        String bad = "";
+        for (final Vec3 v : f.from) {
+            final BlockPos at = BlockPos.containing(v);
+            final boolean open = v.y >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            final boolean in = colony.isCoordInColony(level, at);
+            sky &= open;
+            inside &= in;
+            bad += open && in ? "" : " " + v + (open ? "" : " no open sky") + (in ? "" : " outside the colony");
+        }
+        check("every rocket leaves with open sky above it (" + what + ")", sky, bad);
+        check("and inside the colony (" + what + ")", inside, bad);
+        boolean twice = false;
+        for (int i = 1; i < places.size(); i++) {
+            twice |= places.get(i).equals(places.get(i - 1));
+        }
+        check("no two rockets in a row leave from the same place (" + what + ")", !twice, places.toString());
+        check("the festival's own rockets fly 2 or 3 (" + what + ")", f.flights.stream().allMatch(n -> n == 2 || n == 3), f.flights.toString());
+    }
+
+    /**
+     * The finale of a New Year show (its emblem; this colony's owner has no mark, so only the moment it is fired is seen):
+     * once, after the last rocket took off. Only for steps that run on well past the show's last rocket.
+     */
+    private void checkFinale(final String what, final Flight f) {
+        checkEq("the show's finale (the emblem) fired once (" + what + ")", f.finales(), 1);
+        check("and after the last rocket took off (" + what + ")", f.finaleAt > f.lastRocketAt && f.lastRocketAt > 0,
+                "finale in sample " + f.finaleAt + ", last rocket in sample " + f.lastRocketAt);
+    }
+
     private void planDusk() {
         planShow(true);                               // the first dusk of the real day: the big show, by the Decorator
         dusk("the next dusk the same real day: a sparkle", true, Fireworks.SPARKLE_ROCKETS, 0, false);
@@ -1611,6 +1740,7 @@ public class CsFestival {
             BlockPos site;
             /** The highest a rocket of this step got above the top of the block it left from, in whole blocks. */
             int rise = -1;
+            final Flight flight = new Flight();
 
             @Override
             void start() {
@@ -1645,6 +1775,9 @@ public class CsFestival {
                         rise = Math.max(rise, (int) Math.floor(r.getY() - site.getY() - 1));
                     }
                 }
+                if (timeOfDay() >= Fireworks.DUSK_FROM) {
+                    flight.sample();
+                }
                 return timeOfDay() >= Fireworks.DUSK_FROM + Fireworks.LAUNCH_GRACE + 300;   // the fallback's time too
             }
 
@@ -1659,6 +1792,8 @@ public class CsFestival {
                 if (expected > 0) {
                     // a rocket started inside a block bursts on its first tick, where it started
                     check("the rockets climb into the sky (" + name + ")", rise >= 3, rise + " blocks above " + site);
+                    checkSpread(name, flight, expected);
+                    checkFinale(name, flight);
                 }
                 if (noCrate) {
                     check("without the crate they leave beside the tree with open sky, not from the marker under the trunk",
@@ -1703,6 +1838,7 @@ public class CsFestival {
             /** Rockets flown up to the tick before the show (the tree's lighting rockets, if the Decorator lights it now, are not the show's). */
             int rocketsBefore;
             int last;
+            final Flight flight = new Flight();
 
             @Override
             void start() {
@@ -1737,6 +1873,9 @@ public class CsFestival {
                     from = him == null || site == null ? Double.MAX_VALUE : Math.sqrt(him.position().distanceToSqr(Vec3.atBottomCenterOf(site)));
                 }
                 last = Fireworks.rockets();
+                if (launchedAt >= 0) {
+                    flight.sample();
+                }
                 if (launchedAt >= 0 && time >= launchedAt + 120 && (BEDTIME_STATES.contains(state(decorator)) || time >= launchedAt + 600)) {
                     after = state(decorator);
                     return true;
@@ -1748,6 +1887,7 @@ public class CsFestival {
             void end(final boolean done) {
                 checkEq("the first dusk of the real day: the big show from the Decorator's stock", before - rocketsInStock(), Fireworks.SHOW_ROCKETS);
                 checkEq("its rockets flew from the square", launchedAt < 0 ? 0 : Fireworks.rockets() - rocketsBefore, Fireworks.SHOW_ROCKETS);
+                checkSpread(name, flight, Fireworks.SHOW_ROCKETS);
                 if (mixin) {
                     check("past bedtime he stays at work for the show (the mixin keeps him up)",
                             !evening.isEmpty() && AT_WORK.containsAll(evening) && Fireworks.keptUp() > kept0, evening + ", kept up " + (Fireworks.keptUp() - kept0) + " times");
@@ -2273,7 +2413,23 @@ public class CsFestival {
     }
 
     private void planNewYear() {
-        step(new Step("newyear: the audience is a fake player in the claim, found by the real claim test", 1) {
+        step(new Step("newyear: the audience is a fake player in the claim, found by the real claim test", 100) {
+            final Flight greeting = new Flight();
+
+            @Override
+            boolean tick() {
+                greeting.sample();
+                return t >= 90;                       // the greeting's three rockets leave 12 ticks apart
+            }
+
+            @Override
+            void end(final boolean done) {
+                checkEq("the lit tree's greeting: its rockets took off", greeting.from.size(), Fireworks.LIGHTING_ROCKETS);
+                check("the lit tree's greeting leaves from the square's site, on a New Year day too", greeting.allNear(Fireworks.site(level, colony), 1.5),
+                        greeting.from + " from " + Fireworks.site(level, colony));
+                check("the greeting's rockets fly 2 or 3 as well", greeting.flights.stream().allMatch(n -> n == 2 || n == 3), greeting.flights.toString());
+            }
+
             @Override
             void start() {
                 watcher = FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("csfestival-watcher".getBytes(StandardCharsets.US_ASCII)),
@@ -2317,6 +2473,7 @@ public class CsFestival {
             int byHim0;
             int byServer0;
             int midnight0;
+            final Flight flight = new Flight();
 
             @Override
             void start() {
@@ -2333,12 +2490,16 @@ public class CsFestival {
                     shownAt[0] = timeOfDay();
                     by[0] = Fireworks.decoratorShows() > byHim0 ? "the Decorator" : "the server";
                 }
+                if (shownAt[0] >= 0) {
+                    flight.sample();
+                }
                 return false;
             }
 
             @Override
             void end(final boolean done) {
                 note("the sprint ended at {}; the show went up at {}; the Decorator is {}", timeOfDay(), shownAt[0], state(decorator));
+                checkSpread("the sprinted dusk (a)", flight, Fireworks.SHOW_ROCKETS);
                 checkEq("no midnight show on the way", Fireworks.midnightShows() - midnight0, 0);
             }
         });
@@ -2371,6 +2532,7 @@ public class CsFestival {
         asleep("(b)", NY_B, true);
         asleep("(c)", NY_C, false);
         fromTheKit();
+        notLoaded();
         step(new Step("newyear: the end", 1) {
             @Override
             void start() {
@@ -2378,6 +2540,59 @@ public class CsFestival {
                 needsMaterials(true);
             }
         });
+    }
+
+    /**
+     * A rocket whose place (a roof of the colony) is not loaded any more when it takes off leaves from the show's site
+     * instead; when the site is not loaded either, it is not flown and goes back to the stock. The probe says which places are
+     * loaded after the show is queued ({@link Fireworks#setLoadedCheck}).
+     */
+    private void notLoaded() {
+        final int count = 8;
+        for (final boolean siteLoaded : new boolean[] {true, false}) {
+            step(new Step("newyear: roofs not loaded at take-off, the site " + (siteLoaded ? "is" : "is not") + " loaded", 150, true) {
+                int held0;
+                int rockets0;
+                int queued;
+                BlockPos site;
+                final Flight flight = new Flight();
+
+                @Override
+                void start() {
+                    setDate(NY_A);
+                    needsMaterials(true);
+                    rocketsInHut(count);
+                    site = Fireworks.site(level, colony);
+                    held0 = rocketsHeld();
+                    rockets0 = Fireworks.rockets();
+                    queued = Fireworks.show(level, colony, count, Fireworks.Show.SPARKLE, false);
+                    // from here on only the site's own column counts as loaded (or nothing does)
+                    Fireworks.setLoadedCheck((lvl, pos) -> siteLoaded && Math.hypot(pos.getX() - site.getX(), pos.getZ() - site.getZ()) < 2.5);
+                }
+
+                @Override
+                boolean tick() {
+                    flight.sample();
+                    return t >= count * Fireworks.LAUNCH_GAP_TICKS + 60;
+                }
+
+                @Override
+                void end(final boolean done) {
+                    Fireworks.setLoadedCheck(null);
+                    checkEq("the show of " + count + " was queued (the roofs were loaded then)", queued, count);
+                    if (siteLoaded) {
+                        checkEq("every rocket took off, from the site", Fireworks.rockets() - rockets0, count);
+                        check("all of them leave from the site", flight.allNear(site, 1.5) && flight.from.size() == count, flight.from + " from " + site);
+                        checkEq("none went back to the stock", held0 - rocketsHeld(), count);
+                    } else {
+                        checkEq("none could take off", Fireworks.rockets() - rockets0, 0);
+                        checkEq("no rocket was seen", flight.from.size(), 0);
+                        checkEq("every rocket went back to the stock", rocketsHeld(), held0);
+                    }
+                    needsMaterials(true);
+                }
+            });
+        }
     }
 
     /** Every open request of every citizen's work building in the colony that asks for firework rockets (any kind of request). */
@@ -2416,6 +2631,7 @@ public class CsFestival {
             int maxHeld;
             int requestTicks;
             long launchedAt = -1;
+            final Flight flight = new Flight();
 
             @Override
             void start() {
@@ -2445,6 +2661,9 @@ public class CsFestival {
                     batchesAtShow = hut.assembled() - assembled0;
                 }
                 lastHeld = held;
+                if (launchedAt >= 0) {
+                    flight.sample();
+                }
                 return launchedAt >= 0 && timeOfDay() >= launchedAt + 300 || launchedAt < 0 && timeOfDay() >= Fireworks.DUSK_UNTIL;
             }
 
@@ -2460,6 +2679,8 @@ public class CsFestival {
                         heldBeforeShow == 3 * batchesAtShow && heldBeforeShow >= Fireworks.SHOW_ROCKETS && heldBeforeShow <= 29,
                         "held " + heldBeforeShow + " after " + batchesAtShow + " batches");
                 checkEq("the big show flew the show's rockets", Fireworks.rockets() - rockets0, Fireworks.SHOW_ROCKETS);
+                checkSpread("from his own kit", flight, Fireworks.SHOW_ROCKETS);
+                checkFinale("from his own kit", flight);
                 check("the kit stopped at its cap (24, and a crate's room)", maxHeld <= 29, "most held " + maxHeld);
                 checkEq("no request for the rockets themselves was ever open in the colony", requestTicks, 0);
                 checkEq("none is open now", rocketRequests(), 0);
@@ -2481,6 +2702,7 @@ public class CsFestival {
             long launchedAt = -1;
             String hisState = "";
             int rise = -1;
+            final Flight flight = new Flight();
 
             @Override
             void start() {
@@ -2509,6 +2731,9 @@ public class CsFestival {
                         rise = Math.max(rise, (int) Math.floor(r.getY() - site.getY() - 1));
                     }
                 }
+                if (launchedAt >= 0) {
+                    flight.sample();
+                }
                 return launchedAt >= 0 && timeOfDay() >= launchedAt + 200 || timeOfDay() >= Fireworks.DUSK_UNTIL;
             }
 
@@ -2522,6 +2747,8 @@ public class CsFestival {
                 checkEq("the server launched it " + label, Fireworks.serverShows() - byServer0, 1);
                 checkEq("not he " + label, Fireworks.decoratorShows() - byHim0, 0);
                 check("from the firework crate " + label, crate != null && crate.equals(site), site + ", crate " + crate);
+                checkSpread("rain " + label, flight, Fireworks.SHOW_ROCKETS);
+                checkFinale("rain " + label, flight);
                 checkEq("rockets that flew " + label, Fireworks.rockets() - rockets0, Fireworks.SHOW_ROCKETS);
                 checkEq("rockets taken from his stock " + label, held0 - rocketsHeld(), materials ? Fireworks.SHOW_ROCKETS : 0);
                 check("the rockets climb into the sky " + label, rise >= 3, rise + " blocks above " + site);
