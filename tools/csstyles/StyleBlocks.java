@@ -752,6 +752,18 @@ final class StyleBlocks {
             p.check("plaque: the take-down removes the square with the plaque and leaves nothing", r.removed() == groupSize && plaqueGone()
                     && ledger().entries(id()).isEmpty() && left.isEmpty() && p.level.getEntitiesOfClass(ItemEntity.class, new AABB(marker).inflate(12)).isEmpty(),
                     r + ", left " + (left.isEmpty() ? "none" : left.get(0)));
+            // a plaque cell that falls on a cell of the tree itself (a Town Square layout could put a side cell there): the
+            // tree's cell wins, the plan holds one slot per cell and the plaque none
+            final PieceLoader.Piece piece = PieceLoader.request(p.level, PieceLoader.PACK, PieceLoader.pathFor(HUT_LEVEL), MARKER_FACING);
+            final BlockPos treeRel = piece.cells().get(piece.cells().size() - 1).rel();
+            final PieceLoader.PieceCell onTree = new PieceLoader.PieceCell(treeRel, plaqueState, false, false, false, false, false);
+            final PieceLoader.SquarePlan with = PieceLoader.plan(p.level, piece, marker, HUT_LEVEL, ledger(), id(), square, false, List.of(onTree));
+            final PieceLoader.SquarePlan without = PieceLoader.plan(p.level, piece, marker, HUT_LEVEL, ledger(), id(), square, false, List.of());
+            final long distinct = with.slots().stream().map(DecorPlacer.Slot::pos).distinct().count();
+            p.check("plaque: a plaque cell on a cell of the tree is skipped: the same cells and slots, one slot per cell, no plaque slot",
+                    with.cells() == without.cells() && with.slots().size() == without.slots().size() && distinct == with.slots().size()
+                            && with.slots().stream().noneMatch(s -> s.state().getBlock() instanceof SupporterPlaqueBlock),
+                    with.cells() + "/" + with.slots().size() + " (" + distinct + " cells) against " + without.cells() + "/" + without.slots().size());
         });
     }
 

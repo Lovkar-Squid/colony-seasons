@@ -358,7 +358,9 @@ public final class PieceLoader {
      * and {@code trunkBlocked} (a snow layer in the centre must not refuse the tree; a later tending visit places the
      * foot once the cell is free). Otherwise it is a cell like any other: a slot (a tree slot, costing a spruce log like
      * every trunk cell), ours, or gone. The supporter plaque (0.4.0, S4, {@link DecorWork#fixtures}) is soft in the same way,
-     * wherever its cell is.</p>
+     * wherever its cell is, and it is skipped too when its cell is one of the piece's own: the tree's cell wins, so the plan
+     * never holds two slots for one cell (once the tree stands there, {@link PlaqueFixture} finds the cell listed and takes
+     * the next one).</p>
      */
     public static SquarePlan plan(final ServerLevel level, final Piece piece, final BlockPos marker, final int hutLevel,
                                   final DecorLedger ledger, final int colony, final DecorLedger.Owner owner, final boolean costs,
@@ -386,6 +388,10 @@ public final class PieceLoader {
         }
         final int lead = order.size();
         final int pieceCells = sorted.size();
+        final Set<BlockPos> pieceRels = new HashSet<>();
+        for (final PieceCell cell : sorted) {
+            pieceRels.add(cell.rel());
+        }
         order.addAll(sorted);
         order.addAll(rest);
         for (int i = 0; i < order.size(); i++) {
@@ -394,6 +400,9 @@ public final class PieceLoader {
             final boolean fixture = foot || i >= lead + pieceCells;
             if (!fixture && (cell.giftPile() && hutLevel < GIFT_PILE_LEVEL || cell.fireworkCrate() && (hutLevel < FIREWORK_CRATE_LEVEL || !ownCrate))) {
                 continue;
+            }
+            if (fixture && !foot && cell.state().getBlock() instanceof SupporterPlaqueBlock && pieceRels.contains(cell.rel())) {
+                continue;                             // a soft plaque on a cell of the tree itself: the tree's cell wins, no second slot there
             }
             final BlockPos pos = marker.offset(cell.rel());
             if (!level.hasChunkAt(pos)) {
