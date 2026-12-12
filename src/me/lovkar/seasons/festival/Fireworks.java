@@ -28,6 +28,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -52,9 +53,10 @@ import java.util.function.BiPredicate;
 
 /**
  * New Year's fireworks (design 5). On the New Year days, at the first dusk of each real day with a player in the
- * colony, the big show goes up from the square (the firework crate, else beside the tree: {@link #site}); on the other dusks
- * a smaller sparkle, so the rockets last. If the server runs through real midnight inside the New Year days
- * ({@code events.midnightShow}), the colony's players see a countdown on the action bar and the big show starts at
+ * colony, the big show goes up over the whole colony: the rockets leave from the square (the firework crate, else beside
+ * the tree: {@link #site}) and from the roofs of the colony's buildings ({@link #spread}), one after another from
+ * different places; on the other dusks a smaller sparkle, so the rockets last. If the server runs through real
+ * midnight inside the New Year days ({@code events.midnightShow}), the colony's players see a countdown on the action bar and the big show starts at
  * 00:00. Every show uses the firework rockets in the Decorator's stock (his pack, then his hut; a rocket with its
  * own explosions flies as it is, a plain one gets the festival's colours); the Decorator makes the rockets himself (the
  * firework_rocket kit: paper and gunpowder, up to 24, the biggest single show), and with {@code decorator.needsMaterials}
@@ -71,8 +73,8 @@ import java.util.function.BiPredicate;
  * one.</p>
  *
  * <p>The server log tells what the dusk did (S10c: in the third in-game test the clock was sprinted through the dusk,
- * the show went up unseen and nothing said so): one INFO line for every dusk show that goes up (colony, rockets, where
- * from, the time of day, the game day, by the Decorator or by the server), and one per colony and game day whenever
+ * the show went up unseen and nothing said so): one INFO line for every dusk show that goes up (colony, rockets, from how many
+ * places, the time of day, the game day, by the Decorator or by the server), and one per colony and game day whenever
  * the reason a due dusk show has not gone up changes (no player in the colony, waiting for the Decorator, no square,
  * no Decorator, no rockets).</p>
  */
@@ -95,13 +97,20 @@ public final class Fireworks {
     public static final int COUNTDOWN_SECONDS = 10;
     /** Ticks between two rockets of one show. */
     public static final int LAUNCH_GAP_TICKS = 6;
+    /** The New Year shows leave from places at least this many blocks apart (the rockets' jitter is under 1.1 blocks, so two places never blur into one). */
+    public static final int MIN_SPREAD = 6;
+    /** The festival's own rockets fly this long (or one more): 2 or 3, up to about 45 blocks. A rocket somebody made keeps its own flight. */
+    static final int FLIGHT_MIN = 2;
     private static final int[] COLOURS = {0xD8322E, 0xF0C030, 0x3FA34D, 0xF4F1EA, 0x3B6FD0, 0xC75BC2};
 
     /**
      * One rocket of a running show. {@code paid} is the rocket taken from the Decorator's stock for it (empty for a free
-     * one), so a rocket that never takes off goes back to {@code colony}'s Workshop ({@link #refund}).
+     * one), so a rocket that never takes off goes back to {@code colony}'s Workshop ({@link #refund}). {@code fallback} is the
+     * show's own site, where the rocket leaves from when {@code at} (a roof of the colony) is not loaded any more at the
+     * time it takes off; it is {@code null} for a rocket that leaves from the site anyway.
      */
-    private record Pending(ResourceKey<Level> dimension, BlockPos at, ItemStack rocket, int delay, ItemStack paid, int colony, Run run) {
+    private record Pending(ResourceKey<Level> dimension, BlockPos at, ItemStack rocket, int delay, ItemStack paid, int colony, Run run,
+                           BlockPos fallback) {
     }
 
     /**
@@ -116,6 +125,8 @@ public final class Fireworks {
         final BlockPos site;
         int left;
         int flown;
+        /** The heights of the blocks the rockets that flew left from, added up: the emblem hangs at their mean ({@link #emblemSite}). */
+        long launchY;
         /** Ticks to the emblem once the queue is through with the show; -1 while rockets are still waiting in it. */
         int wait = -1;
 
@@ -124,6 +135,11 @@ public final class Fireworks {
             this.colony = colony;
             this.site = site;
             this.left = left;
+        }
+
+        /** The square's site, lifted to the mean height the rockets left from when they went up from roofs higher than the square. */
+        BlockPos emblemSite() {
+            return flown > 0 ? new BlockPos(site.getX(), Math.max(site.getY(), (int) Math.round((double) launchY / flown)), site.getZ()) : site;
         }
     }
 
@@ -273,20 +289,27 @@ public final class Fireworks {
         while (it.hasNext()) {
             final Pending p = it.next();
             if (p.delay() > 0) {
-                next.add(new Pending(p.dimension(), p.at(), p.rocket(), p.delay() - 1, p.paid(), p.colony(), p.run()));
+                next.add(new Pending(p.dimension(), p.at(), p.rocket(), p.delay() - 1, p.paid(), p.colony(), p.run(), p.fallback()));
                 continue;
             }
             final ServerLevel level = server.getLevel(p.dimension());
             boolean flew = false;
-            if (level == null || !level.hasChunkAt(p.at())) {
+            // its place, else (a roof that is not loaded any more) the show's site, else it cannot take off
+            final BlockPos base = level == null ? null : loaded(level, p.at()) ? p.at()
+                    : p.fallback() != null && loaded(level, p.fallback()) ? p.fallback() : null;
+            final BlockPos from = base == null ? null : clear(level, base);
+            if (from == null) {
                 refund(server, p);                    // it cannot take off: the rocket it was made of goes back
             } else {
                 final RandomSource random = level.getRandom();
-                final FireworkRocketEntity entity = new FireworkRocketEntity(level, p.at().getX() + 0.5 + (random.nextDouble() - 0.5) * 1.5,
-                        p.at().getY() + 1.1, p.at().getZ() + 0.5 + (random.nextDouble() - 0.5) * 1.5, p.rocket());
+                final FireworkRocketEntity entity = new FireworkRocketEntity(level, from.getX() + 0.5 + (random.nextDouble() - 0.5) * 1.5,
+                        from.getY() + 1.1, from.getZ() + 0.5 + (random.nextDouble() - 0.5) * 1.5, p.rocket());
                 level.addFreshEntity(entity);
                 rockets++;
                 flew = true;
+                if (p.run() != null) {
+                    p.run().launchY += from.getY();
+                }
             }
             if (p.run() != null) {
                 p.run().left--;
@@ -298,6 +321,19 @@ public final class Fireworks {
         }
         QUEUE.clear();
         QUEUE.addAll(next);
+    }
+
+    /** True when the chunk of {@code pos} is loaded (the probe may say otherwise: {@link #setLoadedCheck}). */
+    private static boolean loaded(final ServerLevel level, final BlockPos pos) {
+        return loadedCheck != null ? loadedCheck.test(level, pos) : level.hasChunkAt(pos);
+    }
+
+    /** Tests replace this ("is this place loaded?"); {@code null} asks the level. */
+    private static BiPredicate<ServerLevel, BlockPos> loadedCheck;
+
+    /** Replaces the loaded-chunk test of the rockets (the probe unloads a roof that way); {@code null}: the level's own. */
+    public static void setLoadedCheck(final BiPredicate<ServerLevel, BlockPos> check) {
+        loadedCheck = check;
     }
 
     /** The countdown of every New Year show whose queue is through: at zero its emblem is fired, if a rocket of it flew. */
@@ -313,7 +349,7 @@ public final class Fireworks {
             }
             it.remove();
             if (run.flown > 0) {
-                Emblems.fire(server, run.dimension, run.colony, run.site);
+                Emblems.fire(server, run.dimension, run.colony, run.emblemSite());
             }
         }
     }
@@ -432,12 +468,13 @@ public final class Fireworks {
         final FestivalData.ColonyState state = data.peek(id);
         final long realDay = snapshot.date().toEpochDay();
         final boolean big = state == null || state.bigShowRealDay() != realDay;
-        final int queued = show(level, colony, big ? SHOW_ROCKETS : SPARKLE_ROCKETS, big ? Show.DUSK : Show.SPARKLE, byDecorator);
+        final Shown shown = showWhere(level, colony, big ? SHOW_ROCKETS : SPARKLE_ROCKETS, big ? Show.DUSK : Show.SPARKLE, byDecorator);
+        final int queued = shown.queued();
         if (queued <= 0) {
             return queued;
         }
-        ColonySeasons.LOGGER.info("New Year dusk of colony {} (game day {}, time {}): the {} went up, {} rockets from {}, launched by {}",
-                id, gameDay, level.getDayTime() % 24000L, big ? "big show" : "sparkle", queued, site(level, colony).toShortString(),
+        ColonySeasons.LOGGER.info("New Year dusk of colony {} (game day {}, time {}): the {} went up, {} rockets from {} places across the colony, "
+                        + "launched by {}", id, gameDay, level.getDayTime() % 24000L, big ? "big show" : "sparkle", queued, shown.places(),
                 byDecorator ? "the Decorator" : "the server");
         WAITING.remove(level.dimension().location() + "#" + id);
         data.setDusk(id, gameDay);
@@ -652,13 +689,22 @@ public final class Fireworks {
      * A show of up to {@code count} rockets from the colony's square, taken from the Decorator's stock (free with
      * {@code decorator.needsMaterials} off); {@code byDecorator} says whether he launched it (his status line). Returns
      * the rockets queued (0 when the stock is empty: his status says so, and nothing is counted as a show), or -1 when
-     * the colony has no square or no Decorator.
+     * the colony has no square or no Decorator. On the New Year days the rockets leave from places all over the colony
+     * ({@link #spread}), otherwise from the square.
      */
     public static int show(final ServerLevel level, final IColony colony, final int count, final Show what, final boolean byDecorator) {
+        return showWhere(level, colony, count, what, byDecorator).queued();
+    }
+
+    /** What a show did: the rockets queued (see {@link #show}) and how many different places they leave from. */
+    private record Shown(int queued, int places) {
+    }
+
+    private static Shown showWhere(final ServerLevel level, final IColony colony, final int count, final Show what, final boolean byDecorator) {
         final BlockPos site = site(level, colony);
         final BuildingDecorator hut = decorator(colony);
         if (site == null || hut == null) {
-            return -1;
+            return new Shown(-1, 0);
         }
         IItemHandler pack = null;
         JobDecorator job = null;
@@ -673,6 +719,9 @@ public final class Fireworks {
         final boolean free = !SeasonsConfig.needsMaterials();
         // the New Year shows end in the owner's emblem (a Colossus or Titan colony); no other show does
         final Run run = what == Show.MIDNIGHT || newYearDays(CalendarManager.current()) ? new Run(level.dimension(), colony.getID(), site, 0) : null;
+        // and they go up from all over the colony: the rockets are dealt over its roofs, never two in a row from one place
+        final List<BlockPos> places = run == null ? List.of(site) : deal(spread(level, colony, site), count, level.getRandom());
+        final java.util.Set<BlockPos> used = new java.util.HashSet<>();
         int queued = 0;
         for (int i = 0; i < count; i++) {
             ItemStack rocket = free ? ItemStack.EMPTY : takeRocket(pack);
@@ -682,7 +731,9 @@ public final class Fireworks {
             if (!free && rocket.isEmpty()) {
                 break;
             }
-            queue(level, site, festive(rocket, level.getRandom()), i * LAUNCH_GAP_TICKS, rocket, colony.getID(), run);
+            final BlockPos at = places.size() > i ? places.get(i) : site;
+            used.add(at);
+            queue(level, at, festive(rocket, level.getRandom()), i * LAUNCH_GAP_TICKS, rocket, colony.getID(), run, site);
             queued++;
         }
         if (queued > 0) {
@@ -699,7 +750,114 @@ public final class Fireworks {
                 job.setStatus(what.empty);
             }
         }
-        return queued;
+        return new Shown(queued, used.size());
+    }
+
+    /**
+     * The places a New Year show can leave from, the square's {@code site} first: the top of what stands at each of the
+     * colony's buildings (the Town Squares apart: the square is the site), where the sky is open and the colony's claim
+     * and the loaded chunks reach. A place is a block with the rocket leaving from its top; places closer than
+     * {@link #MIN_SPREAD} blocks to one already taken are left out. A colony with no other building in loaded chunks gives
+     * only the site (today's show).
+     */
+    static List<BlockPos> spread(final ServerLevel level, final IColony colony, final BlockPos site) {
+        final List<BlockPos> out = new ArrayList<>();
+        out.add(site);
+        for (final IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (b instanceof BuildingTownSquare) {
+                continue;
+            }
+            final BlockPos column = column(b);
+            final BlockPos top = column == null ? null : roof(level, column);
+            if (top == null || !colony.isCoordInColony(level, top)) {
+                continue;
+            }
+            boolean apart = true;
+            for (final BlockPos other : out) {
+                final int dx = other.getX() - top.getX();
+                final int dz = other.getZ() - top.getZ();
+                apart &= dx * dx + dz * dz >= MIN_SPREAD * MIN_SPREAD;
+            }
+            if (apart) {
+                out.add(top);
+            }
+        }
+        return out;
+    }
+
+    /** The building's middle (its corners' middle when they hold its hut, else the hut). */
+    private static BlockPos column(final IBuilding b) {
+        final BlockPos hut = b.getPosition();
+        final Tuple<BlockPos, BlockPos> corners = b.getCorners();
+        if (hut == null) {
+            return null;
+        }
+        if (corners != null && corners.getA() != null && corners.getB() != null) {
+            final int x0 = Math.min(corners.getA().getX(), corners.getB().getX());
+            final int x1 = Math.max(corners.getA().getX(), corners.getB().getX());
+            final int z0 = Math.min(corners.getA().getZ(), corners.getB().getZ());
+            final int z1 = Math.max(corners.getA().getZ(), corners.getB().getZ());
+            if (x1 > x0 && z1 > z0 && hut.getX() >= x0 - 1 && hut.getX() <= x1 + 1 && hut.getZ() >= z0 - 1 && hut.getZ() <= z1 + 1) {
+                return new BlockPos((x0 + x1) / 2, hut.getY(), (z0 + z1) / 2);
+            }
+        }
+        return hut;
+    }
+
+    /**
+     * The block a rocket leaves from over {@code column}: the top of what stands there (the motion-blocking heightmap), or
+     * of what stands in the 3 x 3 columns round it where that is higher, because the rocket's jitter is up to a block
+     * wide. {@code null} when one of those chunks is not loaded or nothing stands there.
+     */
+    private static BlockPos roof(final ServerLevel level, final BlockPos column) {
+        final int top = topAround(level, column);
+        return top <= level.getMinBuildHeight() + 1 ? null : new BlockPos(column.getX(), top - 1, column.getZ());
+    }
+
+    /** The height of the motion-blocking heightmap over {@code column} and the 8 columns round it (the highest); the world's floor when one of them is not loaded. */
+    private static int topAround(final ServerLevel level, final BlockPos column) {
+        int top = level.getMinBuildHeight();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                final BlockPos near = column.offset(dx, 0, dz);
+                if (!loaded(level, near)) {
+                    return level.getMinBuildHeight();
+                }
+                top = Math.max(top, level.getHeight(Heightmap.Types.MOTION_BLOCKING, near.getX(), near.getZ()));
+            }
+        }
+        return top;
+    }
+
+    /**
+     * Where a rocket really takes off over {@code at}: the block itself, or the top of a taller block next to it when its
+     * jitter (up to a block wide) could start it inside that block, where it would burst at once.
+     */
+    private static BlockPos clear(final ServerLevel level, final BlockPos at) {
+        final int top = topAround(level, at);
+        return top - 1 > at.getY() && top > level.getMinBuildHeight() + 1 ? new BlockPos(at.getX(), top - 1, at.getZ()) : at;
+    }
+
+    /**
+     * {@code count} places out of {@code places}, in turn: every round holds each place once, in a new random order, and no
+     * two rockets in a row leave from the same place (when there are two or more).
+     */
+    static List<BlockPos> deal(final List<BlockPos> places, final int count, final RandomSource random) {
+        final List<BlockPos> out = new ArrayList<>(count);
+        final List<BlockPos> round = new ArrayList<>(places);
+        while (out.size() < count && !round.isEmpty()) {
+            for (int i = round.size() - 1; i > 0; i--) {
+                final int j = random.nextInt(i + 1);
+                final BlockPos swap = round.get(i);
+                round.set(i, round.get(j));
+                round.set(j, swap);
+            }
+            if (round.size() > 1 && !out.isEmpty() && round.get(0).equals(out.get(out.size() - 1))) {
+                round.add(round.remove(0));
+            }
+            out.addAll(round);
+        }
+        return out.size() > count ? new ArrayList<>(out.subList(0, count)) : out;
     }
 
     /** A few free rockets from the colony's square (the lit tree's greeting); nothing without a square. */
@@ -710,13 +868,13 @@ public final class Fireworks {
             return;
         }
         for (int i = 0; i < count; i++) {
-            queue(level, site, festive(ItemStack.EMPTY, level.getRandom()), i * LAUNCH_GAP_TICKS * 2, ItemStack.EMPTY, colonyId, null);
+            queue(level, site, festive(ItemStack.EMPTY, level.getRandom()), i * LAUNCH_GAP_TICKS * 2, ItemStack.EMPTY, colonyId, null, null);
         }
     }
 
     private static void queue(final ServerLevel level, final BlockPos at, final ItemStack rocket, final int delay, final ItemStack paid,
-                              final int colony, final Run run) {
-        QUEUE.add(new Pending(level.dimension(), at.immutable(), rocket, delay, paid.copy(), colony, run));
+                              final int colony, final Run run, final BlockPos fallback) {
+        QUEUE.add(new Pending(level.dimension(), at.immutable(), rocket, delay, paid.copy(), colony, run, fallback == null ? null : fallback.immutable()));
     }
 
     /** One rocket out of a handler, with its components (a rocket somebody made with stars keeps them). */
@@ -748,7 +906,7 @@ public final class Fireworks {
         final FireworkExplosion explosion = new FireworkExplosion(shapes[random.nextInt(shapes.length)], IntList.of(a, b),
                 IntList.of(0xFFF6D8), random.nextBoolean(), random.nextInt(3) == 0);
         final ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
-        rocket.set(DataComponents.FIREWORKS, new net.minecraft.world.item.component.Fireworks(1 + random.nextInt(2), List.of(explosion)));
+        rocket.set(DataComponents.FIREWORKS, new net.minecraft.world.item.component.Fireworks(FLIGHT_MIN + random.nextInt(2), List.of(explosion)));
         return rocket;
     }
 }
