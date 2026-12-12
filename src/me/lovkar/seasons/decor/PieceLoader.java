@@ -11,6 +11,7 @@ import me.lovkar.seasons.block.FireworkCrateBlock;
 import me.lovkar.seasons.block.GiftPileBlock;
 import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.OrnamentLeavesBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
 import me.lovkar.seasons.block.TreeStarBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -356,7 +357,8 @@ public final class PieceLoader {
      * by another group or lies outside the claim, it is skipped and counted in none of {@code cells}, {@code blocked}
      * and {@code trunkBlocked} (a snow layer in the centre must not refuse the tree; a later tending visit places the
      * foot once the cell is free). Otherwise it is a cell like any other: a slot (a tree slot, costing a spruce log like
-     * every trunk cell), ours, or gone.</p>
+     * every trunk cell), ours, or gone. The supporter plaque (0.4.0, S4, {@link DecorWork#fixtures}) is soft in the same way,
+     * wherever its cell is.</p>
      */
     public static SquarePlan plan(final ServerLevel level, final Piece piece, final BlockPos marker, final int hutLevel,
                                   final DecorLedger ledger, final int colony, final DecorLedger.Owner owner, final boolean costs,
@@ -408,8 +410,8 @@ public final class PieceLoader {
             // listed by this very group and air now: ours went missing (a player broke a log); any other entry blocks
             final boolean missing = at != null && now.isAir() && at.colony() == colony && at.owner().equals(owner);
             if (!now.isAir() || at != null && !missing || DecorPlacer.colonyAt(level, pos) != colony) {
-                if (foot) {
-                    continue;                         // the soft foot: skipped, counted nowhere (the tree goes up without it)
+                if (foot || cell.state().getBlock() instanceof SupporterPlaqueBlock) {
+                    continue;                         // a soft fixture (the foot, the supporter plaque): skipped, counted nowhere (the tree goes up without it)
                 }
                 cells++;
                 blocked++;

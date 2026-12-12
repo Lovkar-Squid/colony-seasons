@@ -102,6 +102,22 @@ public final class SupporterStyles {
         return StyleRules.inForce(true, Supporters.listRead(), msSinceStart(), shown, choice, Supporters.rank(ownerOf(colony)));
     }
 
+    /**
+     * Makes the colony's row in {@link StyleData} when it has none, with {@code look} as the look shown, so the restyle sweep
+     * (which only visits colonies with a row) looks after what was put up in it. A colony with a row is left as it is: its
+     * shown look is the sweep's to move, never a placement's. Used when the Decorator puts up the plaque of a Titan colony
+     * that never made a choice (the plaque is on by default).
+     */
+    public static void noteShown(final ServerLevel level, final IColony colony, final Look look) {
+        if (level == null || colony == null || look == null) {
+            return;
+        }
+        final StyleData data = StyleData.get(level);
+        if (!data.has(colony.getID())) {
+            data.setShown(colony.getID(), look);
+        }
+    }
+
     /** The colony's saved choice ({@link Choice#DEFAULT} when it never chose). */
     public static Choice choice(final ServerLevel level, final IColony colony) {
         final StyleData data = level == null || colony == null ? null : StyleData.peek(level);

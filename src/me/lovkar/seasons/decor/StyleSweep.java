@@ -4,6 +4,7 @@ import com.minecolonies.api.colony.IColony;
 import com.minecolonies.api.colony.IColonyManager;
 import me.lovkar.seasons.ColonySeasons;
 import me.lovkar.seasons.block.LargeStarBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
 import me.lovkar.seasons.styles.Look;
 import me.lovkar.seasons.styles.StyleData;
 import me.lovkar.seasons.styles.Styles;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -45,6 +47,10 @@ import java.util.Set;
  * A cell the look would not change is left alone. A new look for a colony replaces its old sweep. At the end of a
  * square's group the tree's vanilla leaves are followed and, when needles turned back into spruce leaves, settled to
  * their distance ({@link DecorPlacer#followLeaves}, {@link DecorPlacer#settleLeaves}), as after a placement.</p>
+ *
+ * <p>The supporter plaque (0.4.0, S4) is looked at in every sweep of its colony: taken down by the exact-state rule when
+ * the look has no plaque ({@link DecorPlacer#removeAt}), else its name refreshed. The check also queues a colony whose owner's
+ * account name changed. A Titan colony that never chose has no row until its plaque goes up ({@link SupporterStyles#noteShown}).</p>
  *
  * <p>A block a player placed is never in the ledger, so it is never restyled. This class sets no block itself
  * (tools/check_decor.py rule 2: only DecorPlacer does).</p>
@@ -94,6 +100,8 @@ public final class StyleSweep {
     }
 
     private static final Map<Key, Job> JOBS = new LinkedHashMap<>();
+    /** The owner's account name each colony's plaque was last checked against (a change of owner or of name queues it again). */
+    private static final Map<Key, String> NAMES = new HashMap<>();
     private static boolean firstCheckDone;
     private static long restyled;
     private static int lastTick;
@@ -126,7 +134,11 @@ public final class StyleSweep {
                     continue;                         // a deleted colony: SupporterStyles.dropGone drops its row
                 }
                 final Look look = SupporterStyles.look(level, colony);
-                if (data.setShown(id, look) || all) {
+                // 0.4.0 (S4): the plaque's name follows the owner's account name; the first check of a start reads it
+                final String name = SupporterStyles.ownerName(colony);
+                final String known = NAMES.put(new Key(level.dimension(), id), name);
+                final boolean renamed = known != null && !known.equals(name);
+                if (data.setShown(id, look) || all || renamed) {
                     queue(level, id, look);
                 }
             }
@@ -166,7 +178,8 @@ public final class StyleSweep {
             int mine = 0;
             for (final Map.Entry<BlockPos, DecorLedger.Entry> e : group.entries().entrySet()) {
                 final BlockState recorded = e.getValue().state();
-                if (Styles.apply(recorded, look) != recorded) {
+                // the plaque is no look of a block's state: it goes when the look has none, and its name is refreshed otherwise
+                if (recorded.getBlock() instanceof SupporterPlaqueBlock || Styles.apply(recorded, look) != recorded) {
                     job.cells.add(new Cell(e.getKey().immutable(), group.owner()));
                     mine++;
                 }
@@ -252,6 +265,9 @@ public final class StyleSweep {
             job.waiting++;
             return 0;
         }
+        if (at.entry().state().getBlock() instanceof SupporterPlaqueBlock) {
+            return plaque(level, ledger, colony, job, pos, at);
+        }
         BlockState recorded = at.entry().state();
         final BlockState world = level.getBlockState(pos);
         if (world != recorded) {
@@ -273,6 +289,23 @@ public final class StyleSweep {
             job.leavesBack.add(cell.owner());
         }
         return set;
+    }
+
+    /**
+     * A listed plaque (0.4.0, S4, plan section 4): taken down by the exact-state rule when the look has no plaque (a
+     * block a player changed or put in its place is left to the ordinary rules), else its name refreshed from the
+     * colony owner's account name. Returns the blocks set (0 or 1).
+     */
+    private static int plaque(final ServerLevel level, final DecorLedger ledger, final int colony, final Job job, final BlockPos pos,
+                              final DecorLedger.Located at) {
+        if (level.getBlockState(pos) != at.entry().state()) {
+            return 0;
+        }
+        if (!job.look.plaque()) {
+            return DecorPlacer.removeAt(level, ledger, colony, at.owner(), pos, DecorPlacer.Stock.FREE).removed();
+        }
+        DecorPlacer.writePlaqueName(level, pos, colonyOf(level, colony), job.look);
+        return 0;
     }
 
     /** The end of a square's group: its vanilla leaves followed, and settled when needles turned back into spruce leaves. */
@@ -332,6 +365,7 @@ public final class StyleSweep {
     /** Forgets every sweep (server stopped). */
     public static void clear() {
         JOBS.clear();
+        NAMES.clear();
         firstCheckDone = false;
         restyled = 0;
         lastTick = 0;

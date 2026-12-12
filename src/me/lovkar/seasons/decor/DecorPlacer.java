@@ -10,6 +10,8 @@ import me.lovkar.seasons.block.LanternStringBlock;
 import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.StyleProps;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlockEntity;
 import me.lovkar.seasons.block.WallDecorationBlock;
 import me.lovkar.seasons.styles.Look;
 import me.lovkar.seasons.styles.Styles;
@@ -390,13 +392,18 @@ public final class DecorPlacer {
         // he put down, a Town Square he built); who stands in their cells is looked up once (nobody moves within this tick)
         final boolean square = owner.collides();
         final List<Entity> near = square ? blockers(level, slots) : null;
-        final Look look = styled(owner) ? lookOf(level, colony) : Look.CLASSIC;
+        final IColony owning = styled(owner) ? colonyOf(level, colony) : null;
+        final Look look = owning == null ? Look.CLASSIC : lookIn(level, owning);
         final List<BlockPos> placed = new ArrayList<>();
         final Map<BlockPos, String> refused = new LinkedHashMap<>();
         int noStock = 0;
         for (final Slot slot : slots) {
             // a Decorator's lantern post takes its light from the clock (0.3.0): one put up at night comes on lit
             final BlockState state = StreetLamps.atPlacing(level, owner, Styles.apply(normalise(slot.state(), slot.pos()), look));
+            if (state.getBlock() instanceof SupporterPlaqueBlock && !look.plaque()) {
+                refused.put(slot.pos(), "look");      // the server decides every look: no plaque unless the colony's look in force has it
+                continue;
+            }
             final String why = refusal(level, ledger, colony, slot.pos(), state, square, near);
             if (why != null) {
                 refused.put(slot.pos(), why);
@@ -432,6 +439,9 @@ public final class DecorPlacer {
             placed.add(slot.pos());
         }
         for (final BlockPos pos : placed) {
+            if (level.getBlockState(pos).getBlock() instanceof SupporterPlaqueBlock) {
+                writePlaqueName(level, pos, owning, look);
+            }
             if (owner.kind() == DecorLedger.Kind.STREET && pos.equals(owner.pos()) && level.getBlockState(pos).getBlock() instanceof LanternPostBlock) {
                 StreetLamps.placed(level, pos);       // the post stands in this phase: a hand on it stays until the next dusk or dawn
             }
@@ -444,14 +454,49 @@ public final class DecorPlacer {
         return owner != null && (owner.kind() == DecorLedger.Kind.BUILDING || owner.kind() == DecorLedger.Kind.SQUARE);
     }
 
-    /** The colony's look in force; Classic when the colony cannot be found or the lookup throws (nothing breaks for a look). */
-    private static Look lookOf(final ServerLevel level, final int colony) {
+    /** The colony, or {@code null} when it cannot be found or the lookup throws (nothing breaks for a look). */
+    private static IColony colonyOf(final ServerLevel level, final int colony) {
         try {
-            final IColony c = IColonyManager.getInstance().getColonyByWorld(colony, level);
-            return c == null ? Look.CLASSIC : SupporterStyles.look(level, c);
+            return IColonyManager.getInstance().getColonyByWorld(colony, level);
+        } catch (final RuntimeException unavailable) {
+            return null;
+        }
+    }
+
+    /** The colony's look in force; Classic when the lookup throws. */
+    private static Look lookIn(final ServerLevel level, final IColony colony) {
+        try {
+            return SupporterStyles.look(level, colony);
         } catch (final RuntimeException unavailable) {
             return Look.CLASSIC;
         }
+    }
+
+    // ---------------------------------------------------------------- the supporter plaque (0.4.0, S4)
+
+    /**
+     * Writes the colony owner's account name into the plaque's block entity at {@code pos}, which sends it to clients
+     * (writing block entity data is not setting a block, but the helper sits here with the other code that handles the
+     * Decorator's blocks). Returns true when the name changed. A Titan colony with no row in the styles file gets one, with
+     * {@code look} as the look shown, so the restyle sweep, which only visits colonies with a row, can take the plaque down
+     * again when the owner drops below Titan.
+     */
+    static boolean writePlaqueName(final ServerLevel level, final BlockPos pos, final IColony colony, final Look look) {
+        if (colony == null || !(level.getBlockEntity(pos) instanceof SupporterPlaqueBlockEntity plaque)) {
+            return false;
+        }
+        SupporterStyles.noteShown(level, colony, look);
+        return plaque.setName(SupporterStyles.ownerName(colony));
+    }
+
+    /**
+     * Takes down the one listed block of a group at {@code pos} by the removal rule (exact state, then the cell is air with
+     * no drops; anything else is forgotten and left): the sweep takes a plaque down with it when the plaque turns off.
+     */
+    public static Removed removeAt(final ServerLevel level, final DecorLedger ledger, final int colony, final DecorLedger.Owner owner,
+                                   final BlockPos pos, final Stock sink) {
+        final BlockPos only = pos.immutable();
+        return remove(level, ledger, colony, owner, sink, Integer.MAX_VALUE, only::equals);
     }
 
     // ---------------------------------------------------------------- restyling (0.4.0, build plan 3.4)
