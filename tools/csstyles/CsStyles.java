@@ -302,8 +302,9 @@ public class CsStyles {
             case "place" -> new StyleBlocks(this).planPlace();
             case "restyle" -> new StyleBlocks(this).planRestyle();
             case "plaque" -> new StyleBlocks(this).planPlaque();
+            case "emblem" -> new StyleEmblems(this).planEmblem();
             default -> {
-                check("known mode (tiers, choose, restart-save, restart-load, place, restyle, plaque)", false, "'" + mode + "'");
+                check("known mode (tiers, choose, restart-save, restart-load, place, restyle, plaque, emblem)", false, "'" + mode + "'");
                 finish();
             }
         }

@@ -25,6 +25,7 @@ step "test piece"  python -I tools/csdecorgate/make_piece.py --check
 step "square hut block" python -I tools/gen_square_hut.py --check
 step "festival"    python -I tools/check_festival.py
 step "packets"     python -I tools/check_packets.py
+step "emblems"     python -I tools/emblems.py --check
 step "windows"     python -I tools/check_windows.py
 step "links"       python -I tools/check_links.py
 step "0.1.0 reader" python -I tools/check_reader.py
