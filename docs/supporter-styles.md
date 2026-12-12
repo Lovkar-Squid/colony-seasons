@@ -505,3 +505,19 @@ Decisions to look at: gold and white on a dark board against the design's brown 
 beyond the tree at a marker (on a Town Square beside the gift cell, never on the side towards the tree) with no pad under it, where the design's picture has a
 3-block blackstone pad; no glow; half a pixel of dark wood between the text and the frame.
 
+### S5 (the emblem)
+
+The design folder has three emblem point maps (`textures/fireworks/emblem_colossus.png`, `emblem_crown.png`, `emblem_signal.png`),
+so nothing was drawn by the builder: `tools/emblems.py` turns two of them into the rows of `festival/Emblems.java`.
+
+| Piece | Source | Note |
+|---|---|---|
+| The Colossus mark: a colossus head in purple `#A46CF0` points with white eye slits (17 x 22 cells, 36 points) | `emblem_colossus.png` | one lit pixel of the design's map is one cell and one point |
+| The Titan mark: a gold `#F7D055` crown with white jewels (21 x 17 cells, 38 points) | `emblem_crown.png` | the design drew a second Titan candidate, the Mantle signal (`emblem_signal.png`); the crown is the plan's own fallback for Titan. `python tools/emblems.py --write titan=<path to emblem_signal.png>` swaps it |
+
+Decisions to look at: the design's maps are sparse (a spark every second pixel, the design's "2 px = 1 burst unit"), so at half
+a block a cell the marks are a constellation of points about a block apart, 8.5 to 10.5 blocks wide and 8 to 11 high, not a filled picture; the
+marks also follow the small dusk sparkle (three rockets) and not only the big show; the burst height the mark hangs at was
+measured on the rig (`Emblems.BURST_HEIGHT`).
+
+Layout previews of the two marks head-on (not in-game captures): `docs/screenshots/2026-12-12-s5-emblem-colossus.png` and `2026-12-12-s5-emblem-titan.png`, made by `python tools/emblems.py --preview docs/screenshots`.

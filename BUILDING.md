@@ -317,6 +317,19 @@ bash tools/probe.sh csstyles restyle  # S2: a choice restyles what is up (at mos
                                       # entity and the large star's halves kept, the ledger equal to the world, a wreath in an
                                       # unloaded chunk waits and is done after the retry; Mantle's needles; the owner's tier gone and
                                       # back, supporterLooks off and on; the hand-placed wreath untouched; the take-down complete
+bash tools/probe.sh csstyles emblem   # S5: the New Year emblem. A hand-built colony with a staffed Workshop and the festival marker;
+                                      # a fake player 30 blocks from the launch site and another 200 away. The two bitmaps (at most
+                                      # 24x24 cells, 220 points, 4 colours) and the geometry (a vertical plane facing the viewer,
+                                      # the first column on his left); real shows through Fireworks.launchDusk, Fireworks.show and
+                                      # FestivalDirector.poll: a Titan or Colossus owner's big dusk show, a sparkle and the midnight
+                                      # show each end in one burst 30 ticks after the last rocket took off, four drawings 5 ticks
+                                      # apart, as many points as the bitmap has lit cells, none to the far player; no burst for a
+                                      # tier too low for the mark, a Waker, no supporter, the mark none or supporterLooks off; none
+                                      # in the winter festival, with no rockets, with midnightShow off or the festival off; the
+                                      # stock pays exactly the show's rockets; the rockets' burst height measured against
+                                      # Emblems.BURST_HEIGHT
+python -I tools/emblems.py --check    # the rows in Emblems.java: at most 24x24, 220 points, 4 colours (run by tools/checks.sh);
+                                      # `python tools/emblems.py --write` makes them again from the design's PNGs (needs Pillow)
 bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: a layout preview of the Style tab for five owner
                                       # states (no supporter, Colossus, Titan with Mantle, a tier that dropped, looks off), drawn
                                       # from the real layout, lang lines, rule table, MineColonies textures and vanilla font; no

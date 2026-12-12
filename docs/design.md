@@ -220,7 +220,7 @@ Server (`colony_seasons-server.toml`, `ModConfigSpec` SERVER, getters that fall 
 | `effects` | `festivalHappiness` (false), `winterCropSlowdown` (false), `winterFoodNeed` (false), with their strengths |
 | `supporters` | `supporterLooks` (true, 0.4.0 S1; docs/supporter-styles.md section 7) |
 
-Client (`colony_seasons-client.toml`): `showClothes` (true); `winterGround` (auto; also off, light, full; 0.3.0, SN1). (`showParticles` was taken out in S10i, the owner's answer of 21 Nov 2026: the mod has no particles of its own.)
+Client (`colony_seasons-client.toml`): `showClothes` (true); `winterGround` (auto; also off, light, full; 0.3.0, SN1). (`showParticles` was taken out in S10i, the owner's answer of 21 Nov 2026, when the mod had no particles of its own. Its own particles are now the gift hearts and, from 0.4.0, the supporter emblem at the end of a New Year show (the owner's decision of 11 Dec 2026, docs/supporter-styles.md section 6). Neither has a client switch; vanilla's particle setting applies.)
 
 [B] A config probe proves every default against a hand-written list and that a changed file is read back, as Voyager's `configcheck` does.
 

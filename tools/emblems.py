@@ -7,6 +7,7 @@ GENERATED markers of Emblems.java; `--check` (run by tools/checks.sh) holds the 
 of the build plan (section 6): at most 24x24 cells, at most 220 lit points, at most 4 colours, rectangular rows, only
 the letters a to d and '.'.
 
+  python tools/emblems.py --preview <folder>   (a picture of each mark as the player sees it, head-on; needs Pillow)
   python -I tools/emblems.py --check
   python tools/emblems.py --print  [colossus=<png> titan=<png>]   (needs Pillow, so no -I)
   python tools/emblems.py --write  [colossus=<png> titan=<png>]
@@ -130,10 +131,47 @@ def check():
     return 1 if bad else 0
 
 
+def preview(folder):
+    """One PNG per emblem: the points of Emblems.java's rows on a night sky, as the head-on view of the particles (a layout
+    preview, not an in-game capture: the real dust particles are soft squares that face the camera)."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    text = JAVA.read_text(encoding="utf-8")
+    for name, (rows, palette) in read_java().items():
+        colours = []
+        for entry in re.search(name.upper() + r"_PALETTE = \{(.*?)\};", text).group(1).split(","):
+            value = int(entry.strip(), 16)
+            colours.append(((value >> 16) & 255, (value >> 8) & 255, value & 255))
+        step = 40                                   # pixels per cell; the mod draws a cell as half a block
+        width, height = len(rows[0]) * step + 2 * step, len(rows) * step + 2 * step
+        sky = Image.new("RGB", (width, height), (10, 14, 32))
+        glow = Image.new("RGB", (width, height), (0, 0, 0))
+        draw = ImageDraw.Draw(glow)
+        crisp = ImageDraw.Draw(sky)
+        for y, row in enumerate(rows):
+            for x, letter in enumerate(row):
+                if letter == ".":
+                    continue
+                cx, cy = step + x * step + step // 2, step + y * step + step // 2
+                colour = colours[LETTERS.index(letter)]
+                draw.ellipse((cx - 14, cy - 14, cx + 14, cy + 14), fill=tuple(c // 2 for c in colour))
+                crisp.rectangle((cx - 7, cy - 7, cx + 7, cy + 7), fill=colour)
+        glow = glow.filter(ImageFilter.GaussianBlur(9))
+        out = ImageChops.add(sky, glow)
+        out.save(folder / f"emblem-{name}.png")
+        print(f"{name}: {len(rows[0])}x{len(rows)} cells -> {folder / ('emblem-' + name + '.png')}")
+
+
 def main(argv):
     mode = argv[0] if argv else "--check"
     if mode == "--check":
         return check()
+    if mode == "--preview":
+        if len(argv) != 2:
+            raise SystemExit("usage: emblems.py --preview <folder>")
+        preview(argv[1])
+        return 0
     sources = dict(DEFAULT)
     for arg in argv[1:]:
         key, _, value = arg.partition("=")
