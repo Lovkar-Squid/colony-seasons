@@ -14,7 +14,8 @@ against resources/. On a tree without models it checks nothing and passes.
 
 The ornament and tinsel leaves (S10d) are checked once more: each of their models (the Classic eight
 and, since 0.4.0, the same again in every supporter style) and the festival needles' model draw the
-game's own spruce-leaf texture with tintindex 0 on every face (the client colour handler tints it),
+game's own spruce-leaf texture with tintindex 0 on every face (the client colour handler tints it; the Mantle style's
+base cube is mantle_leaves, untinted),
 our ornaments and lights on top with no tintindex, and no opaque pixel of our leaf textures (Classic
 and styled) is the game's spruce-leaf pixel at the same place, raw or tinted (no copied Mojang
 pixels ship). The leaf models and textures are found by name, so a new style is checked as well.
@@ -58,6 +59,7 @@ LEAF_MODELS = sorted(set(LEAF_CLASSIC_MODELS) | set(_names(os.path.join("models"
 LEAF_TEXTURES = _names(os.path.join("textures", "block"), ".png",
                        lambda n: n.startswith(("ornament_leaves_", "tinsel_leaves")) and not n.endswith("_glow"))
 SPRUCE = "minecraft:block/spruce_leaves"
+MANTLE_LEAVES = "colony_seasons:block/mantle_leaves"
 EVERGREEN = (0x61, 0x99, 0x61)
 
 
@@ -156,29 +158,36 @@ def leaf_problems():
             model = json.load(f)
         textures = model.get("textures") or {}
         base = 0
+        # the Mantle leaves (0.4.0): their base cube is Mantle's own needle texture, untinted; every other style's is the spruce leaves
+        mantle = name.endswith(("_mantle", "_mantle_lit"))
+        leaf = MANTLE_LEAVES if mantle else SPRUCE
         for el in model.get("elements") or []:
             faces = el.get("faces") or {}
-            on_spruce = [resolve(textures, fd.get("texture")) == SPRUCE for fd in faces.values()]
+            on_spruce = [resolve(textures, fd.get("texture")) == leaf for fd in faces.values()]
             if faces and all(on_spruce):
-                if len(faces) == 6 and all(fd.get("tintindex") == 0 for fd in faces.values()):
+                if len(faces) == 6 and all((fd.get("tintindex") is None) if mantle else (fd.get("tintindex") == 0) for fd in faces.values()):
                     base += 1
                 else:
-                    problems.append(f"{name}: the spruce-leaf element has a face without tintindex 0 (or not six faces)")
+                    problems.append(f"{name}: the leaf element has a face " + ("with a tintindex" if mantle else "without tintindex 0")
+                                    + " (or not six faces)")
             else:
                 if any(on_spruce):
                     problems.append(f"{name}: an element mixes the spruce leaves with our textures")
                 if any("tintindex" in fd for fd in faces.values()):
                     problems.append(f"{name}: an overlay or glow face has a tintindex (it would be tinted green)")
         if base != 1:
-            problems.append(f"{name}: {base} elements draw the tinted spruce leaves, wanted 1")
-        if resolve(textures, "#particle") != SPRUCE:
-            problems.append(f"{name}: the particle is not the game's spruce leaves")
+            problems.append(f"{name}: {base} elements draw the " + ("Mantle needles" if mantle else "tinted spruce leaves") + ", wanted 1")
+        if resolve(textures, "#particle") != leaf:
+            problems.append(f"{name}: the particle is not " + ("Mantle's needles" if mantle else "the game's spruce leaves"))
     with zipfile.ZipFile(paths.lib(MC_ASSET_PATTERN)) as jar:
         sw, sh, spruce = png_rgba(jar.read("assets/minecraft/textures/block/spruce_leaves.png"))
     tinted = [[(r * EVERGREEN[0] // 255, g * EVERGREEN[1] // 255, b * EVERGREEN[2] // 255, a) for (r, g, b, a) in row]
               for row in spruce]
-    for name in LEAF_TEXTURES:
+    # the festival needles' own textures (0.4.0) are checked the same way: no copied Mojang pixels there either
+    for name in LEAF_TEXTURES + ["gold_leaves", "mantle_leaves"]:
         path = os.path.join(RES, "assets", "colony_seasons", "textures", "block", name + ".png")
+        if not os.path.exists(path):
+            continue
         with open(path, "rb") as f:
             w, h, img = png_rgba(f.read())
         same = 0
@@ -189,6 +198,34 @@ def leaf_problems():
                     same += 1
         if same:
             problems.append(f"{name}.png: {same} opaque pixel(s) are the game's spruce-leaf pixels (raw or tinted)")
+    return problems
+
+
+def needle_problems():
+    """The Gold tree's gilded needles (the owner, 11 Dec 2026: green needles with gold tips, never a gold block): the
+    texture gold_leaves is mostly green and only a few percent gold, and each finish of festival_needles has its model."""
+    problems = []
+    base = os.path.join(RES, "assets", "colony_seasons")
+    with open(os.path.join(base, "textures", "block", "gold_leaves.png"), "rb") as f:
+        w, h, img = png_rgba(f.read())
+    opaque = [p for row in img for p in row if p[3]]
+    gold = [p for p in opaque if p[0] > p[1] * 0.9 and p[0] > 120]            # red as strong as green: yellow and gold
+    green = [p for p in opaque if p[1] > p[0] * 1.3 and p[1] > p[2] * 1.3]
+    if not opaque or len(gold) * 100 > len(opaque) * 20 or len(gold) * 100 < len(opaque) * 3:
+        problems.append(f"gold_leaves.png: {len(gold)} of {len(opaque)} opaque pixels are gold, wanted 3 to 20 percent")
+    if len(green) * 100 < len(opaque) * 70:
+        problems.append(f"gold_leaves.png: only {len(green)} of {len(opaque)} opaque pixels are green, wanted 70 percent")
+    for finish, tex in (("gold", "gold_leaves"), ("mantle", "mantle_leaves")):
+        path = os.path.join(base, "models", "block", f"festival_needles_{finish}.json")
+        if not os.path.exists(path):
+            problems.append(f"festival_needles_{finish}: the model is missing")
+            continue
+        with open(path, encoding="utf-8") as f:
+            model = json.load(f)
+        faces = [fd for el in model.get("elements") or [] for fd in (el.get("faces") or {}).values()]
+        if len(faces) != 6 or any(resolve(model.get("textures") or {}, fd.get("texture")) != f"colony_seasons:block/{tex}"
+                                  or "tintindex" in fd for fd in faces):
+            problems.append(f"festival_needles_{finish}: not a cube of {tex} without a tint")
     return problems
 
 
@@ -235,7 +272,11 @@ def main():
     for problem in leaves:
         print(f"!! {problem}")
     print(f"{len(LEAF_MODELS)} leaf models and {len(LEAF_TEXTURES)} leaf textures checked, {len(leaves)} problem(s)")
-    return 1 if bad or leaves else 0
+    needles = needle_problems()
+    for problem in needles:
+        print(f"!! {problem}")
+    print(f"the festival needles' two own textures checked, {len(needles)} problem(s)")
+    return 1 if bad or leaves or needles else 0
 
 
 if __name__ == "__main__":

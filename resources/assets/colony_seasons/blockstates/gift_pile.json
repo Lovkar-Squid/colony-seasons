@@ -31,18 +31,18 @@
       "y": 270
     },
     "facing=north,finish=mantle": {
-      "model": "colony_seasons:block/gift_pile_mantle"
+      "model": "colony_seasons:block/gift_pile"
     },
     "facing=east,finish=mantle": {
-      "model": "colony_seasons:block/gift_pile_mantle",
+      "model": "colony_seasons:block/gift_pile",
       "y": 90
     },
     "facing=south,finish=mantle": {
-      "model": "colony_seasons:block/gift_pile_mantle",
+      "model": "colony_seasons:block/gift_pile",
       "y": 180
     },
     "facing=west,finish=mantle": {
-      "model": "colony_seasons:block/gift_pile_mantle",
+      "model": "colony_seasons:block/gift_pile",
       "y": 270
     }
   }

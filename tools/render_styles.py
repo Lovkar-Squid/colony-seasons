@@ -1,6 +1,6 @@
 """Renders of the supporter looks on the blocks (chunk S2, 0.4.0), with the design's renderer (design/tools: mcmodel.py
-+ render_scene.py, Blender headless) reading the mod's own resources/assets. The looks of S2 are PLACEHOLDER recolours
-(tools/textures/styles.py); chunk S3 draws the real ones, and this tool renders them again then.
++ render_scene.py, Blender headless) reading the mod's own resources/assets. The looks of S2 were PLACEHOLDER recolours;
+chunk S3 (tools/textures/styles.py) draws the design's real ones, and this tool renders them again.
 
 Run:  bash tools/render_styles.sh       (Blender 5.1; BLENDER overrides its path)
 Writes docs/screenshots/<date>-s2-look-<look>.png (the close-up scene of tools/render_decor.py, every wall block and
@@ -9,13 +9,11 @@ the tree and floor pieces, plus a few spruce leaves, in one look), <date>-s2-loo
 
 The block states get the look the way Styles.apply gives it (style on the wall blocks and the ornament and tinsel
 leaves; finish on the stars, the gift pile and the crate; shape on the stars; Mantle's spruce leaves become festival
-needles). The renderer tints by block name only, so the leaf colour of a look (client/LeafColors.java) is set per
-scene here.
+needles). Every Mantle and Gold needle is a texture of its own (untinted).
 """
 import datetime
 import json
 import os
-import re
 import subprocess
 import sys
 
@@ -36,19 +34,6 @@ STYLED = {"wreath", "garland", "lantern_string", "fairy_lights", "ornament_leave
 FINISHED = {"tree_star", "large_star", "gift_pile", "firework_crate"}
 SHAPED = {"tree_star", "large_star"}
 
-# the leaf colours of client/LeafColors.java (ARGB there), read from the source so a render never disagrees with it
-with open(os.path.join(ROOT, "src", "me", "lovkar", "seasons", "client", "LeafColors.java"), encoding="utf-8") as _f:
-    _src = _f.read()
-
-
-def _colour(name):
-    v = int(re.search(rf"{name}\s*=\s*0x([0-9A-Fa-f]{{8}})", _src).group(1), 16)
-    return ((v >> 16) & 255, (v >> 8) & 255, v & 255)
-
-
-EVERGREEN = mcmodel.TINTS["spruce_leaves"]
-MANTLE_NEEDLES = _colour("MANTLE_NEEDLES")
-
 # (file tag, label, style, star): one scene per look of the table
 LOOKS = [("classic", "Classic", "classic", "classic"),
          ("palette-1", "palette 1", "palette_1", "shape_1"),
@@ -67,7 +52,7 @@ def styled(state, style, star):
     """A shipped block state in a look, as Styles.apply gives it (the renderer's state strings)."""
     name, props = mcmodel.parse_state(state)
     if name == "minecraft:spruce_leaves":
-        return f"{NS}:festival_needles[finish=mantle]" if style == "mantle" else state
+        return f"{NS}:festival_needles[finish={style}]" if style in ("mantle", "gold") else state
     if not name.startswith(NS + ":"):
         return state
     short = name.split(":", 1)[1]
@@ -92,22 +77,15 @@ def scene(lit, style, star):
 
 
 def render(jobs):
-    """driver.render_jobs, with the leaf tint of each job's look set while its scene is written."""
+    """driver.render_jobs; every Mantle and Gold needle is a texture of its own, so no leaf tint is set per look."""
     os.makedirs(driver.SCRATCH, exist_ok=True)
     out_jobs = []
-    saved = dict(mcmodel.TINTS)
-    try:
-        for j in jobs:
-            leaf = MANTLE_NEEDLES if j["style"] == "mantle" else EVERGREEN
-            mcmodel.TINTS.update({"ornament_leaves": leaf, "tinsel_leaves": leaf, "festival_needles": MANTLE_NEEDLES})
-            qpath = os.path.join(driver.SCRATCH, f"scene_{os.path.basename(j['out'])}.json")
-            print("scene", j["out"], "quads", mcmodel.write_scene(j["blocks"], qpath, night=j.get("night")))
-            jj = {k: v for k, v in j.items() if k not in ("blocks", "night", "style")}
-            jj["scene"] = qpath
-            out_jobs.append(jj)
-    finally:
-        mcmodel.TINTS.clear()
-        mcmodel.TINTS.update(saved)
+    for j in jobs:
+        qpath = os.path.join(driver.SCRATCH, f"scene_{os.path.basename(j['out'])}.json")
+        print("scene", j["out"], "quads", mcmodel.write_scene(j["blocks"], qpath, night=j.get("night")))
+        jj = {k: v for k, v in j.items() if k not in ("blocks", "night", "style")}
+        jj["scene"] = qpath
+        out_jobs.append(jj)
     jp = os.path.join(driver.SCRATCH, "jobs-styles.json")
     with open(jp, "w") as f:
         json.dump(out_jobs, f)
@@ -135,7 +113,7 @@ def sheet(jobs):
     H = gap + 44 + rows * (ch + label + gap)
     out = Image.new("RGB", (W, H), (236, 236, 232))
     d = ImageDraw.Draw(out)
-    d.text((gap, gap), "Supporter looks on the blocks (S2): PLACEHOLDER recolours, S3 draws them",
+    d.text((gap, gap), "Supporter looks on the blocks (S2 scene, S3 looks)",
            fill=(34, 34, 34), font=render_decor.font(22))
     for i, (j, title) in enumerate(jobs):
         x = gap + (i % cols) * (cw + gap)

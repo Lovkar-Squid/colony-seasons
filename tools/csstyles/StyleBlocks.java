@@ -152,8 +152,9 @@ final class StyleBlocks {
     /** The look as build plan 3.2 says it lands on a Classic state, written out here by hand. */
     static BlockState expected(final BlockState classicState, final String style, final String star) {
         if (classicState.is(Blocks.SPRUCE_LEAVES)) {
-            return "mantle".equals(style)
-                    ? SeasonsBlocks.FESTIVAL_NEEDLES.get().defaultBlockState().setValue(StyleProps.FINISH, StyleProps.Finish.MANTLE)
+            return "mantle".equals(style) || "gold".equals(style)
+                    ? SeasonsBlocks.FESTIVAL_NEEDLES.get().defaultBlockState().setValue(StyleProps.FINISH,
+                            "gold".equals(style) ? StyleProps.Finish.GOLD : StyleProps.Finish.MANTLE)
                     : classicState;
         }
         BlockState s = classicState;
@@ -460,10 +461,15 @@ final class StyleBlocks {
                 p.check("place " + style + ": the touch comes down", gone.removed() == touch.size(), String.valueOf(gone));
                 stock.taken.clear();
                 stock.taken.putAll(paid);
-                if ("mantle".equals(style)) {
-                    final long needles = classic.keySet().stream().filter(pos -> p.level.getBlockState(pos).is(SeasonsBlocks.FESTIVAL_NEEDLES.get())).count();
+                if ("mantle".equals(style) || "gold".equals(style)) {
+                    final StyleProps.Finish finish = "gold".equals(style) ? StyleProps.Finish.GOLD : StyleProps.Finish.MANTLE;
+                    final long needles = classic.keySet().stream().filter(pos -> {
+                        final BlockState now = p.level.getBlockState(pos);
+                        return now.is(SeasonsBlocks.FESTIVAL_NEEDLES.get()) && now.getValue(StyleProps.FINISH) == finish;
+                    }).count();
                     final long spruce = classic.values().stream().filter(s -> s.is(Blocks.SPRUCE_LEAVES)).count();
-                    p.check("place mantle: the tree's spruce leaves are festival needles", needles == spruce && spruce > 0, needles + " of " + spruce);
+                    p.check("place " + style + ": the tree's spruce leaves are festival needles of the " + style + " finish", needles == spruce && spruce > 0,
+                            needles + " of " + spruce);
                 }
                 handUntouched("place " + style);
                 restyledBefore[0] = StyleSweep.restyled();
@@ -549,7 +555,10 @@ final class StyleBlocks {
         p.checkEq("Styles.apply of Mantle on the Decorator's spruce leaves: festival needles, finish mantle",
                 Styles.apply(Styles.spruce(), new Look("mantle", "classic", "none", false)),
                 SeasonsBlocks.FESTIVAL_NEEDLES.get().defaultBlockState().setValue(StyleProps.FINISH, StyleProps.Finish.MANTLE));
-        p.checkEq("Styles.apply of Gold on spruce leaves: the leaves (no gilded needles)", Styles.apply(Styles.spruce(), new Look("gold", "shape_1", "none", false)),
+        p.checkEq("Styles.apply of Gold on spruce leaves: festival needles, finish gold (gilded needles)",
+                Styles.apply(Styles.spruce(), new Look("gold", "shape_1", "none", false)),
+                SeasonsBlocks.FESTIVAL_NEEDLES.get().defaultBlockState().setValue(StyleProps.FINISH, StyleProps.Finish.GOLD));
+        p.checkEq("Styles.apply of a palette on spruce leaves: the leaves", Styles.apply(Styles.spruce(), new Look("palette_2", "shape_1", "none", false)),
                 Styles.spruce());
         p.checkEq("Styles.apply leaves another block alone", Styles.apply(Blocks.STONE.defaultBlockState(), new Look("mantle", "classic", "none", false)),
                 Blocks.STONE.defaultBlockState());

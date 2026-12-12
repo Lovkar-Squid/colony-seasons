@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
  *       change the stars, the gift pile or the crate);</li>
  *   <li>a state with {@code shape} takes the signal star under Mantle, else the look's star;</li>
  *   <li>the game's spruce leaves of the tree become {@code festival_needles} with the needles' finish when that is not
- *       classic ({@link StyleRules#needlesOf}: Mantle; Gold only with {@link StyleRules#NEEDLES_GOLD});</li>
+ *       classic ({@link StyleRules#needlesOf}: Mantle, and Gold with {@link StyleRules#NEEDLES_GOLD});</li>
  *   <li>{@code festival_needles} whose finish becomes classic are the spruce leaves again, as the Decorator puts them
  *       ({@code DecorPlacer.normalise(spruce_leaves[persistent=true])}).</li>
  * </ol>

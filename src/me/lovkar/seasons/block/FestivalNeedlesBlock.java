@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * The festival tree's needles in a supporter look (0.4.0, chunk S2, build plan 3.1): the spruce leaves of the tree in
- * Mantle's dark needles (and gilded needles, should the design ask for them: {@code StyleRules.NEEDLES_GOLD}). Only the
+ * Mantle's dark needles, or the Gold tree's gilded needles ({@code StyleRules.NEEDLES_GOLD}). Only the
  * Decorator places it, in place of a {@code minecraft:spruce_leaves} of the tree ({@code Styles.apply}); a Classic tree
  * keeps the vanilla leaves.
  *
@@ -31,7 +31,7 @@ import java.util.List;
  * <p>Cosmetic only, so it costs and drops what the needles it stands for do: it has no item of its own, the Decorator
  * pays one spruce leaves block for it ({@code DecorPlacer.itemOf}) and gets one back at the take-down, and a player who
  * breaks it gets spruce leaves with shears or silk touch and nothing otherwise (its loot table). Pick-block gives spruce
- * leaves. The model is the game's spruce-leaf texture, tinted by the client by its finish ({@code client/LeafColors}).</p>
+ * leaves. Each finish has its own untinted needle texture (gold_leaves, mantle_leaves).</p>
  */
 public class FestivalNeedlesBlock extends Block {
     public static final MapCodec<FestivalNeedlesBlock> CODEC = simpleCodec(FestivalNeedlesBlock::new);
