@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0-beta.1 - unreleased - supporter looks
+
+Cosmetic looks for the Decorator's work, chosen per colony in a new Style tab of his hut window and opened by the colony
+owner's tier on Lovkar's public supporter list (docs/supporter-styles.md is the plan and the record). The release text is
+`CHANGELOG-0.4.0-beta.1.md`.
+
+### Build notes
+
+- **S1, the reader, the saved choice, the Style tab, the packet, the config.** `supporters/Supporters` reads
+  `https://supporters.lovkarsquid.com/supporters.json` (version 2: salt, then `h = sha256(salt + ":" + uuid)`, tier, aura,
+  colossus, tag) every 10 minutes off the server thread; `styles/StyleRules` (pure) says which look each tier may take,
+  `styles/StyleData` saves each colony's choice and the look shown in `data/colony_seasons_styles.dat`, and
+  `ChooseStylePayload` (network protocol 4) validates every choice on the server for the owner's tier. `supporters.supporterLooks`
+  (default true) turns the reading off. Probes: `csstyles tiers`, `choose`, `restart.sh csstyles`, `csconfig`; unit test
+  `tools/unit/StyleRulesTest`.
+- **S2, styled blocks and the restyle sweep.** The decoration blocks carry the look as a block state property
+  (Classic is the default, so the blueprints and their manifest are unchanged); `Styles.apply` gives a state its look,
+  `DecorPlacer` places in the colony's look, and `StyleSweep` restyles what is up, at most 32 blocks a tick, through the
+  ledger. New block `festival_needles` (the needles of a Gold or Mantle tree). Probes: `csstyles place`, `restyle`, `csblocks`.
+- **S3, the looks.** The design pass's palettes, Gold, the Mantle tree and eight star textures as the mod's own
+  textures and models (`tools/textures/styles.py`, `tree.py`); drawn here where the design had nothing: the Gold needles,
+  the Gold gift piles and firework crate and the models of the stars. On 12 Dec the owner chose "a little more gold" for the
+  Gold needles: sixteen gilded tips (32 of the 160 needle pixels) instead of eight, spread over the 4 x 4 blocks of the texture;
+  `tools/check_models.py` keeps gold at 3 to 20 percent and green at 70 percent or more.
+- **S4, the plaque.** Block `supporter_plaque` (a dark board with a gold frame on a post), its block entity and a client
+  renderer that draws "With the support of" in white and the owner's account name in gold. It is a soft fixture of the
+  Town Square's plan beside the gift cell, never on the side towards the tree, and the sweep names, keeps and takes it
+  down. Probes: `csstyles plaque`, `csdecorgate square`, `csblocks`.
+- **S5, the emblem.** `festival/Emblems` holds a Colossus mark (36 points) and a Titan mark (38 points) from the design's
+  point maps (`tools/emblems.py`); `Fireworks` draws one about 30 ticks after the last rocket of a New Year show, four
+  times 5 ticks apart, in a plane facing each player within 160 blocks, at the burst height measured on the rig. Probe:
+  `csstyles emblem`.
+- **S6, release.** Version 0.4.0-beta.1, the README, CurseForge page, VERIFY.md and this changelog, the renders in
+  `docs/renders/supporter/`, and the Gold needles with sixteen tips.
+
 ## 0.3.0 - unreleased - the snowed-over ground
 
 Two features: in winter the world looks as if it has snowed, on the client only (the last section of `docs/IDEAS.md`),

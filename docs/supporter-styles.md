@@ -480,7 +480,7 @@ pixel-identical. Renders are in `docs/renders/supporter/` (made by `bash tools/r
 
 | Piece | File | Render |
 |---|---|---|
-| Gold needles: green needles with gold tips (the owner's wish of 11 Dec; 8 tips of two pixels each on 160 needle pixels; four hand-picked greens close to the game's spruce tint, so they sit beside the tinted ornament leaves without a visible seam, and none of them a tinted or raw spruce-leaf pixel; the needle layout is the one of the design's `mantle_leaves`) | `textures/block/gold_leaves.png` (from `styles.py` `gold_leaves()`), models `festival_needles_gold`, `festival_needles` blockstate | `2026-12-12-s3-gold-needles.png` (the design's Gold row above, the mod's Gold row below), `2026-12-12-s3-tree-gold.png` |
+| Gold needles: green needles with gold tips (the owner's wish of 11 Dec; 16 tips of two pixels each on 160 needle pixels, doubled from 8 on the owner's word of 12 Dec; four hand-picked greens close to the game's spruce tint, so they sit beside the tinted ornament leaves without a visible seam, and none of them a tinted or raw spruce-leaf pixel; the needle layout is the one of the design's `mantle_leaves`) | `textures/block/gold_leaves.png` (from `styles.py` `gold_leaves()`), models `festival_needles_gold`, `festival_needles` blockstate | `2026-12-12-s3-gold-needles.png` (the design's Gold row above, the mod's Gold row below), `2026-12-12-s3-tree-gold.png` |
 | Gold gift piles: three boxes in yellow gold, white gold and bronze with white gold, yellow gold and purple velvet ribbons | `gift_red_gold.png`, `gift_green_gold.png`, `gift_blue_gold.png`, model `gift_pile_gold` | `2026-12-12-s3-pieces-gold.png` |
 | Gold firework crate: gold boards, a purple burst, gold straw and rocket paper | `firework_crate_side_gold.png`, `firework_crate_top_gold.png`, `firework_tube_gold.png`, model `firework_crate_gold` | `2026-12-12-s3-pieces-gold.png` |
 | Models of the stars: the design's star textures are used as drawn, but the models are built by `tools/textures/tree.py` (a slab per plane with a few core boxes, as the Classic star), not the design's one box per pixel row | `tree_star_<shape>[_lit]`, `large_star_{lower,upper}_<shape>[_lit]` | `2026-12-12-s3-sheet-stars.png` |
@@ -523,3 +523,13 @@ marks also follow the small dusk sparkle (three rockets) and not only the big sh
 measured on the rig (`Emblems.BURST_HEIGHT`).
 
 Layout previews of the two marks head-on (not in-game captures): `docs/screenshots/2026-12-12-s5-emblem-colossus.png` and `2026-12-12-s5-emblem-titan.png`, made by `python tools/emblems.py --preview docs/screenshots`.
+
+### S6 (release)
+
+Nothing new was drawn. The owner looked at S3's gold needles on 12 Dec and chose "a little more gold": the generator now
+gilds sixteen tips instead of eight (32 of the 160 needle pixels, exactly the 20 percent ceiling of `tools/check_models.py`,
+the rest green); the three-row comparison (the design's Gold row, the eight tips, the sixteen) is
+`docs/screenshots/2026-12-12-s6-gold-needles.png`, and the renders in `docs/renders/supporter/` that show the Gold needles
+were made again (`bash tools/render_decor.sh supporter needles` for the trees, the walls and the comparison; the Gold tree
+at night, `pieces-gold` and `sheet-looks` in the review). All final renders are in `docs/renders/supporter/`; the two emblem layout
+previews are in `docs/screenshots/`. The owner's in-game checks are in `release/VERIFY.md`.

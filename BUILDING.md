@@ -334,6 +334,18 @@ bash tools/render_style_tab.sh        # docs/screenshots/<date>-s1-style-*.png: 
                                       # states (no supporter, Colossus, Titan with Mantle, a tier that dropped, looks off), drawn
                                       # from the real layout, lang lines, rule table, MineColonies textures and vanilla font; no
                                       # game client, so the scrollbar and the check mark's glyph are approximations
+bash tools/probe.sh csstyles plaque   # S4: the Titan plaque. A Titan owner's Town Square: the plaque is one soft fixture of the
+                                      # plan beside the gift cell, never towards the tree, facing away, free, named after the owner,
+                                      # listed exactly as it stands; switched off it is not in the plan; a visit puts only the plaque
+                                      # up again; a new owner's name shown after the sweep; a tier gone or looks off takes it down
+                                      # with nothing dropped; a taken cell is skipped and the take-down leaves nothing
+bash tools/render_decor.sh supporter  # S3 to S6: docs/renders/supporter/<date>-*.png, every look on the level-5 tree and the wall
+                                      # set, every star shape, the Gold and Mantle trees at night, the gilded needles and the plaque
+                                      # (groups: styles, stars, night, needles, pieces, plaque, face; see the file's header); needs
+                                      # Pillow, Blender 5.1 and the design pass's renderer (the main checkout's design/ folder)
+python tools/textures/make_all.py     # draws every texture and model again, the looks' ones from tools/textures/styles.py and the
+                                      # plaque's from plaque.py; run it after a change of a palette or of the Gold needles' tips
+python -I tools/check_models.py       # among others: the Gold needles are 3 to 20 percent gold and at least 70 percent green
 bash tools/render_styles.sh           # docs/screenshots/<date>-s2-look-*.png and -s2-looks-sheet.png: the close-up scene of
                                       # render_decor.py in each look of the table (S2's PLACEHOLDER recolours) and Mantle at
                                       # night, with the design's renderer and Blender; leaf colours from LeafColors.java

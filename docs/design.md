@@ -224,6 +224,15 @@ Client (`colony_seasons-client.toml`): `showClothes` (true); `winterGround` (aut
 
 [B] A config probe proves every default against a hand-written list and that a changed file is read back, as Voyager's `configcheck` does.
 
+### 9.1 Supporter looks (0.4.0)
+
+Colonies whose owner supports Lovkar's mods can choose cosmetic looks for the Decorator's work in a Style tab of his hut
+window: colour palettes, Gold, Mantle, tree star shapes, an emblem in the New Year fireworks and a plaque by the tree.
+They change no amount, cost, speed or behaviour. The server reads the public supporter list (salted hashes, no names)
+every 10 minutes, the colony owner's tier counts, the server validates every choice, and `supporters.supporterLooks`
+(true) turns it all off, everything then shows Classic. The whole design, the rules, the packet, the config, the probes
+and the looks the owner still has to see are in `docs/supporter-styles.md`.
+
 ## 10. Code shape [A]
 
 `me.lovkar.seasons`: `ColonySeasons` (the `@Mod` class, registries), `SeasonsConfig`, `SeasonsClientConfig`;

@@ -109,6 +109,20 @@ natural ground only) or `off`. `auto` means `full`, or `off` when Serene Seasons
 snow. The look goes by simple rules, so a street of plain stone or gravel two blocks deep, an open wooden deck or an
 outside staircase can turn white too, and Distant Horizons' far landscape stays green.
 
+## Supporter looks
+
+New in 0.4.0. Colonies whose owner supports Lovkar's mods can give the Decorator's work a different look in the Style tab of
+his hut: colour palettes, gold decorations and a gold tree, other tree stars, a mark in the New Year fireworks, and more.
+The looks are cosmetic only; they change nothing else. To know who supports, the server reads the public list at
+supporters.lovkarsquid.com every 10 minutes (it holds salted hashes, no names). Server owners can turn this off with
+`supporterLooks = false` in `colony_seasons-server.toml`.
+
+Everyone has Classic, the look of every earlier version. Waker and up can pick one of four colour palettes. Colossus and up
+also get Gold, three other tree star shapes and a mark of their tier in the New Year fireworks. Titan also gets Mantle, the
+whole tree in dark needles with teal ornaments, and a plaque by the tree with the owner's Minecraft name. The tier that
+counts is the colony owner's, the server checks every choice, and a colony whose owner stops supporting shows Classic until
+the tier is back. With the list unreadable or the switch off, every colony shows Classic.
+
 ## Clothes
 
 In the game's winter colonists and visitors wear a knitted scarf in one of five colours, and a wool hat if their
@@ -156,6 +170,7 @@ In `colony_seasons-server.toml`:
 | `effects.festivalHappiness` | false | a happiness bonus on festival days |
 | `effects.winterCropSlowdown` | false | crops in colony claims skip growth steps in winter |
 | `effects.winterFoodNeed` | false | colonists use more food in winter |
+| `supporters.supporterLooks` | true | false: the supporter list is not read and every colony shows Classic |
 | `links.showWelcome` | true | the one chat line with the Discord and Patreon links |
 
 The calendar, the festival dates and the strength of each effect are in the same file. In the Workshop's window,
