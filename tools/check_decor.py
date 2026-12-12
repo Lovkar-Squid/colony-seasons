@@ -26,6 +26,8 @@ PLACEABLE = {
     "festival_trunk": "FestivalTrunkBlock",
     # the festival tree's needles in a supporter look (0.4.0, S2): in place of the tree's spruce leaves, no item
     "festival_needles": "FestivalNeedlesBlock",
+    # the Titan colony's plaque beside the tree (0.4.0, S4): no item, no drops, a block entity with the owner's name
+    "supporter_plaque": "SupporterPlaqueBlock",
     # the storeroom's dressing in the Workshop (S10g2): no item, placed for free
     "storage_box": "StorageBoxBlock", "storage_coil": "StorageCoilBlock",
     # the street pieces on the spots marked with the Decorator's wand and the street lights (0.2.0, Q11)

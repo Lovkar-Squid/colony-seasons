@@ -107,6 +107,7 @@
   "block.colony_seasons.festival_marker": "Festival Marker",
   "block.colony_seasons.festival_trunk": "Festival Tree Trunk",
   "block.colony_seasons.festival_needles": "Festival Tree Needles",
+  "block.colony_seasons.supporter_plaque": "Supporter Plaque",
   "block.colony_seasons.storage_box": "Storage Box",
   "block.colony_seasons.storage_coil": "Coiled Decorations",
   "block.colony_seasons.snowman": "Snowman",
@@ -321,6 +322,7 @@
   "com.colony_seasons.style.emblem.titan": "Titan mark",
   "com.colony_seasons.style.plaque.on": "Plaque on",
   "com.colony_seasons.style.plaque.off": "Plaque off",
+  "com.colony_seasons.plaque.line1": "With the support of",
 
   "com.minecolonies.coremod.setting.colony_seasons:decorate": "Decorate",
 
