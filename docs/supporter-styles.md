@@ -321,6 +321,12 @@ After placing, `DecorPlacer` writes the owner's account name into the block enti
 `colony.getPermissions().getOwnerName()`, refreshed by the sweep when it changes. Writing block-entity data is not setting
 a block, but the helper sits in `DecorPlacer` anyway.
 
+The sweep only visits colonies that have a row in the styles file, and a Titan colony that never chose has none (the plaque is
+on by default). So the first plaque of such a colony makes its row (`SupporterStyles.noteShown`, the look shown, no choice
+saved), and from then on the sweep takes the plaque down when the owner drops below Titan and refreshes its name when the
+colony's owner or the owner's account name changes. A group that was finished before the plaque switched on, or before a
+cell freed up, is open again (`DecorWork.squareDone` asks `plaqueOpen`), so the next visit puts the plaque up.
+
 When the effective plaque turns off, the sweep takes the plaque down with the exact-state rule, through
 `DecorPlacer.remove` on that one position, or a small `removeAt` beside it if no overload fits. It comes down with the
 square at take-down like any square piece.
@@ -482,4 +488,20 @@ Decisions to look at: the Gold finish does not change the stars (the Classic sta
 Mantle shows the Classic gift pile and crate (the design keeps them as shipped); the Mantle planter in polished blackstone
 and the soul lanterns of the design's Mantle tree are vanilla swaps in a Titan blueprint and are not part of S3.
 `mantle_leaves.png` is the design's texture: the game's spruce-leaf layout in six dark tones.
+
+### S4 (the plaque)
+
+The design folder's plaque (`plaque.png` and the models in `models/<style>/`) is an off-white board with a gold frame and
+brown text, drawn for a picture with the name baked in. The owner's binding words are gold and white, so the mod does not
+use that board: the text colours are white `#F4F1EA` and gold `#F0C030` (the fallbacks of section 4), and they need a dark
+board to read on. The builder drew the fallback of section 4 instead.
+
+| Piece | File | Render |
+|---|---|---|
+| The plaque block: a dark-wood board with a gold frame (14 x 10 px) on a 2 px post, drawn by `tools/textures/plaque.py` (called from `make_all.py`) | `textures/block/supporter_plaque.png`, model `supporter_plaque`, blockstate `supporter_plaque` (four facings) | `docs/renders/supporter/2026-12-12-s4-plaque.png` (by the small spruce), `2026-12-12-s4-plaque-face.png` (the board with the two lines for a short and a 16-character name: the vanilla font and the renderer's own layout, a layout preview, not an in-game capture) |
+| The two lines of text: white "With the support of" (`com.colony_seasons.plaque.line1`) above the owner's account name in gold, scaled down to fit a long name; drawn in the game's font by `client/SupporterPlaqueRenderer` | none (drawn when the block is rendered) | the face preview above |
+
+Decisions to look at: gold and white on a dark board against the design's brown on off-white; the plaque stands one cell
+beyond the tree at a marker (on a Town Square beside the gift cell, never on the side towards the tree) with no pad under it, where the design's picture has a
+3-block blackstone pad; no glow; half a pixel of dark wood between the text and the frame.
 

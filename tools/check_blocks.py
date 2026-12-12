@@ -48,8 +48,8 @@ RENDER_TYPES = {"minecraft:solid", "minecraft:cutout", "minecraft:cutout_mipped"
 # blocks with no item of their own -> the item their loot table drops instead (no item model, no recipe)
 NO_ITEM = {"festival_trunk": "minecraft:spruce_log", "festival_needles": "minecraft:spruce_leaves"}
 # blocks with no item and no drop at all: no item model, no item registered, no recipe, no loot table file, and
-# noLootTable() in their registration (the Decorator's storeroom pieces, S10g1)
-NO_DROP = {"storage_box", "storage_coil", "street_garland", "street_lights"}
+# noLootTable() in their registration (the Decorator's storeroom pieces, S10g1, and the Titan plaque, 0.4.0 S4)
+NO_DROP = {"storage_box", "storage_coil", "street_garland", "street_lights", "supporter_plaque"}
 
 problems = []
 

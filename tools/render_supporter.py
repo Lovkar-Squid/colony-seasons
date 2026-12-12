@@ -2,7 +2,8 @@
 Blender headless) reading the mod's own resources/assets, to put beside the design pass's pictures.
 
 Run:  bash tools/render_decor.sh supporter [group ...]      (Blender 5.1; BLENDER overrides its path)
-Groups (default all): styles, stars, night, needles, pieces
+Groups (default all but pieces, plaque and face): styles, stars, night, needles, pieces, plaque (S4: the plaque by the small spruce,
+        and its board), face (the board alone, no Blender)
 Writes docs/renders/supporter/ (RENDER_DATE overrides the date of the file names):
   <date>-s3-tree-<look>.png, <date>-s3-wall-<look>.png     the level-5 tree and the 7-wide wall in each of the seven looks
   <date>-s3-sheet-looks.png                                one row per look: tree, a 1:1 piece of it, the wall
@@ -255,6 +256,74 @@ def gold_needles_compare():
     return path
 
 
+CAM_PLAQUE = dict(yaw=-28, pitch=18, ortho=3.4, target=[0.4, 0.9, 3.6], res=[1100, 900])
+PLAQUE_NAME = "Sample_Name"      # made up: the repository holds no supporter's name
+PLAQUE_LONG_NAME = "Long_Sample_Name"   # made up too: 16 characters, the longest an account name has
+
+
+def plaque_scene():
+    """The small spruce at a marker and the plaque one cell beyond it, facing the way the marker does (south)."""
+    s = Structure("plaque")
+    ground_patch(s, r=8, plaza=6.6)
+    blocks = dict(s.blocks)
+    for p, b in piece("village_spruce_full"):
+        blocks[p] = look_state(b, False, "classic", "classic")
+    blocks[(0, 1, 0)] = "minecraft:spruce_log[axis=y]"
+    blocks[(0, 1, 4)] = f"{NS}:supporter_plaque[facing=south]"
+    return blocks
+
+
+def plaque_face():
+    """The plaque's board as client/SupporterPlaqueRenderer lays it out, on the mod's own texture: the vanilla font
+    (ascii.png from the Minecraft assets jar, as tools/render_style_tab.py reads it), line 1 from the lang file in white,
+    the name in gold, each scaled by the renderer's own fit() to its 66-unit width and centred 11 px up the block. Two
+    made-up names: a short one and one of the longest 16 characters, scaled down to fit. A layout preview, not an in-game
+    capture: the game also shades the text by the block's light."""
+    import json
+    import paths
+    import render_style_tab
+    font = render_style_tab.Font(paths.lib(os.environ.get("MC_ASSETS_JAR", "client-*-extra.jar")))
+    with open(os.path.join(ROOT, "resources", "assets", NS, "lang", "en_us.json"), encoding="utf-8") as f:
+        line1 = json.load(f)["com.colony_seasons.plaque.line1"]
+    # the renderer's numbers (SupporterPlaqueRenderer): 96 text units a block, so 6 a texture pixel
+    field, gap, name_max, line1_max = 66.0, 3.0, 2.4, 1.0
+    unit = 6                                       # screen pixels per text unit
+    tpx = 6 * unit                                 # screen pixels per texture pixel
+
+    def fit(width, most):
+        return most if width <= 0 else max(0.3, min(most, field / width))
+
+    def draw(img, text, scale, top, cx, colour):
+        x = cx - font.width(text) * scale * unit / 2.0
+        size = max(1, round(8 * scale * unit))
+        for ch in text:
+            if ch != " ":
+                alpha = font.glyphs.get(ch, font.glyphs["?"])[0].resize((size, size), Image.NEAREST)
+                img.paste(Image.new("RGBA", alpha.size, colour + (255,)), (round(x), round(top)), alpha)
+            x += font.advance(ch) * scale * unit
+
+    tex = Image.open(os.path.join(ROOT, "resources", "assets", NS, "textures", "block", "supporter_plaque.png")).convert("RGBA")
+    boards = []
+    for name in (PLAQUE_NAME, PLAQUE_LONG_NAME):
+        board = tex.crop((1, 0, 15, 10)).resize((14 * tpx, 10 * tpx), Image.NEAREST)
+        s1 = fit(font.width(line1), line1_max)
+        s2 = fit(font.width(name), name_max)
+        total = 8 * s1 + gap + 8 * s2
+        cx, cy = 7 * tpx, 5 * tpx                  # the board's middle across; 11 px up the block is 5 px down the board
+        top = cy - total / 2.0 * unit
+        draw(board, line1, s1, top, cx, (0xF4, 0xF1, 0xEA))
+        draw(board, name, s2, top + (8 * s1 + gap) * unit, cx, (0xF0, 0xC0, 0x30))
+        boards.append(board)
+    out = Image.new("RGB", (sum(b.width for b in boards) + 40 * (len(boards) + 1), boards[0].height + 80), PAPER)
+    x = 40
+    for b in boards:
+        out.paste(b.convert("RGB"), (x, 40))
+        x += b.width + 40
+    path = os.path.join(OUT, f"{DATE}-s4-plaque-face.png")
+    out.save(path, optimize=True)
+    return path
+
+
 def main():
     groups = sys.argv[1:] or ["styles", "stars", "night", "needles"]
     os.makedirs(OUT, exist_ok=True)
@@ -272,7 +341,12 @@ def main():
     if "night" in groups:
         jobs.append(job("tree-mantle-night", tree_scene("mantle", "signal", lit=True), CAM_TREE, night=True, bg=SKY_MANTLE))
         jobs.append(job("tree-gold-night", tree_scene("gold", "shape_1", lit=True), CAM_TREE, night=True))
-    render(jobs)
+    if "plaque" in groups:
+        jobs.append(dict(job("plaque", plaque_scene(), CAM_PLAQUE), out=os.path.join(OUT, f"{DATE}-s4-plaque.png")))
+    if jobs:
+        render(jobs)
+    if "plaque" in groups or "face" in groups:
+        print(plaque_face())
     if "styles" in groups:
         print(sheet_looks())
     if "stars" in groups:

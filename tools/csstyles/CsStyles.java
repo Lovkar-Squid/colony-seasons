@@ -87,6 +87,8 @@ import java.util.UUID;
  *       on top of the saved one) reads with one warning, and the row of a colony that does not exist is dropped.</li>
  *   <li>{@code place} and {@code restyle} (chunk S2, {@link StyleBlocks}): the looks on the blocks; new pieces go up in
  *       the colony's look, pieces already up are restyled through the ledger.</li>
+ *   <li>{@code plaque} (chunk S4, {@link StyleBlocks}): the Titan plaque by the festival tree, put up by the Decorator's
+ *       own visit, named, kept, refreshed and taken down by the sweep.</li>
  * </ul>
  * In the S1 modes the restyle sweep is held ({@link StyleSweep#holdForTests}): they write the look shown by hand.
  * Prints "[csstyles] CHECK ...: OK|FAIL" lines and "[csstyles] RESULT csstyles: PASS|FAIL", then halts. The words
@@ -151,7 +153,7 @@ public class CsStyles {
             Supporters.listingForTests = new Supporters.Listing(SALT, Map.of());
         }
         // the S1 modes write the look shown by hand and read it back: the restyle sweep (S2) must not rewrite it
-        StyleSweep.holdForTests = !"place".equals(mode) && !"restyle".equals(mode);
+        StyleSweep.holdForTests = !"place".equals(mode) && !"restyle".equals(mode) && !"plaque".equals(mode);
     }
 
     // ================================================================ logging
@@ -299,8 +301,9 @@ public class CsStyles {
             case "restart-load" -> planRestartLoad();
             case "place" -> new StyleBlocks(this).planPlace();
             case "restyle" -> new StyleBlocks(this).planRestyle();
+            case "plaque" -> new StyleBlocks(this).planPlaque();
             default -> {
-                check("known mode (tiers, choose, restart-save, restart-load, place, restyle)", false, "'" + mode + "'");
+                check("known mode (tiers, choose, restart-save, restart-load, place, restyle, plaque)", false, "'" + mode + "'");
                 finish();
             }
         }
@@ -346,6 +349,15 @@ public class CsStyles {
     /** The owner listed at this tier (null: nobody is listed), through the reader's own parser. */
     void ownerTier(final String tier) {
         Supporters.listingForTests = Supporters.parse(body(tier == null ? Map.of() : Map.of(owner.getUUID(), tier)));
+    }
+
+    /** Somebody else (not the owner) listed at this tier, through the reader's own parser (the plaque mode's second owner). */
+    void listed(final ServerPlayer who, final String tier) {
+        Supporters.listingForTests = Supporters.parse(body(Map.of(who.getUUID(), tier)));
+    }
+
+    ServerPlayer stranger() {
+        return stranger;
     }
 
     Block block(final String id) {

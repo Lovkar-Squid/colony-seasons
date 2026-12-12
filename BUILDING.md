@@ -86,7 +86,9 @@ bash tools/probe.sh csdecorgate square        # only the square (S10i: the Calen
                                               # sized by the lower level; the order (Bare takes it down with every item back
                                               # and keeps only the gift pile in the window, Always Winter Festival puts it up,
                                               # no full set outside a window) and a stored order this version does not know
-                                              # (Follow, one log line)
+                                              # (Follow, one log line); 0.4.0 S4: with the owner listed as a Titan (a made-up
+                                              # listing) the plaque on each rotation's square beside the gift cell, never
+                                              # towards the tree, facing away from it, named, and gone with the take-down
 bash tools/probe.sh csdecorgate lifecycle     # only the real colony and the AI
 bash tools/restart.sh csdecorgate             # half a building, the ledger file on disk, a restart, nothing placed twice
 bash tools/probe.sh csfestival                # the festival events on a real colony with the Decorator, a marker and the tree:

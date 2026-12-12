@@ -22,7 +22,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.List;
 
 /**
- * The decoration blocks of chunk S2 (design 3.1), their items, the two block entity types and the mod's creative
+ * The decoration blocks of chunk S2 (design 3.1), their items, the three block entity types and the mod's creative
  * tab. The blocks and items go into {@link ColonySeasons#BLOCKS} and {@link ColonySeasons#ITEMS}; the tab has its own
  * register here, hooked to the mod bus by {@link #register}.
  *
@@ -67,6 +67,15 @@ public final class SeasonsBlocks {
      */
     public static final DeferredBlock<FestivalNeedlesBlock> FESTIVAL_NEEDLES = ColonySeasons.BLOCKS.register("festival_needles",
             () -> new FestivalNeedlesBlock(leaves().ignitedByLava().pushReaction(PushReaction.DESTROY)));
+
+    /**
+     * The supporter plaque (0.4.0, S4): the Decorator puts it beside the festival tree of a Titan colony whose plaque is
+     * on. No item, no recipe and not in {@link #ALL}; it drops nothing ({@code noLootTable()}). It stands like a sign
+     * (breaks at once and with its support) and has collision at its post only.
+     */
+    public static final DeferredBlock<SupporterPlaqueBlock> SUPPORTER_PLAQUE = ColonySeasons.BLOCKS.register("supporter_plaque",
+            () -> new SupporterPlaqueBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F)
+                    .sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.DESTROY).noLootTable()));
 
     // ---- on the square
     public static final DeferredBlock<GiftPileBlock> GIFT_PILE = ColonySeasons.BLOCKS.register("gift_pile",
@@ -145,6 +154,9 @@ public final class SeasonsBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GiftPileBlockEntity>> GIFT_PILE_ENTITY =
             ColonySeasons.BLOCK_ENTITIES.register("gift_pile",
                     () -> BlockEntityType.Builder.of(GiftPileBlockEntity::new, GIFT_PILE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SupporterPlaqueBlockEntity>> SUPPORTER_PLAQUE_ENTITY =
+            ColonySeasons.BLOCK_ENTITIES.register("supporter_plaque",
+                    () -> BlockEntityType.Builder.of(SupporterPlaqueBlockEntity::new, SUPPORTER_PLAQUE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FestivalMarkerBlockEntity>> FESTIVAL_MARKER_ENTITY =
             ColonySeasons.BLOCK_ENTITIES.register("festival_marker",
                     () -> BlockEntityType.Builder.of(FestivalMarkerBlockEntity::new, FESTIVAL_MARKER.get()).build(null));

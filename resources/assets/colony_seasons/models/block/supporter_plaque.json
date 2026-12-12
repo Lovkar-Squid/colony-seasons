@@ -1,0 +1,138 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "tex": "colony_seasons:block/supporter_plaque",
+    "particle": "colony_seasons:block/supporter_plaque"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        0,
+        7
+      ],
+      "to": [
+        9,
+        6,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#tex"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#tex"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#tex"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            2,
+            16
+          ],
+          "texture": "#tex"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            2,
+            14
+          ],
+          "texture": "#tex"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        6,
+        7.5
+      ],
+      "to": [
+        15,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            0,
+            15,
+            10
+          ],
+          "texture": "#tex"
+        },
+        "south": {
+          "uv": [
+            1,
+            0,
+            15,
+            10
+          ],
+          "texture": "#tex"
+        },
+        "east": {
+          "uv": [
+            0,
+            10,
+            1,
+            11
+          ],
+          "texture": "#tex"
+        },
+        "west": {
+          "uv": [
+            0,
+            10,
+            1,
+            11
+          ],
+          "texture": "#tex"
+        },
+        "up": {
+          "uv": [
+            1,
+            10,
+            15,
+            11
+          ],
+          "texture": "#tex"
+        },
+        "down": {
+          "uv": [
+            1,
+            10,
+            15,
+            11
+          ],
+          "texture": "#tex"
+        }
+      }
+    }
+  ]
+}

@@ -273,7 +273,7 @@ public final class DecorWork {
         }
         for (final Target target : order) {
             final DecorLedger.GroupView group = ledger.group(id, target.owner());
-            final boolean done = target.owner().kind() == DecorLedger.Kind.SQUARE ? squareDone(group, target, hutLevel)
+            final boolean done = target.owner().kind() == DecorLedger.Kind.SQUARE ? squareDone(level, id, group, target, hutLevel)
                     : group != null && group.decoratedDay() >= 0 && group.level() == hutLevel;
             if (done) {
                 continue;
@@ -358,8 +358,22 @@ public final class DecorWork {
      * Festival's set itself (not under Bare) also the tree's foot (Q12, {@link #foot}), after the gift pile and the crate.
      */
     public static List<PieceLoader.PieceCell> fixtures(final Target target, final int pieceLevel) {
+        return fixtures(null, DecorPlacer.NO_COLONY, target, pieceLevel);
+    }
+
+    /**
+     * {@link #fixtures(Target, int)} for a target of {@code colony} in {@code level} (0.4.0, S4: the festival marker's
+     * target has no building to find them from). A Titan colony whose look in force has the plaque on also gets the
+     * supporter plaque ({@link PlaqueFixture}) as a soft fixture of the square's group: on a Town Square beside the
+     * {@code gift} cell, while the Winter Festival's set is the one wanted (after the foot); at the festival marker, in
+     * front of it one beyond its tree piece. Like the foot it is skipped, and counted nowhere, when its cell is not free.
+     * {@code level} may be {@code null} (and {@code colony} {@link DecorPlacer#NO_COLONY}) for a Town Square's target:
+     * its building knows both.
+     */
+    public static List<PieceLoader.PieceCell> fixtures(final ServerLevel level, final int colony, final Target target, final int pieceLevel) {
         if (!(target.building() instanceof BuildingTownSquare square)) {
-            return List.of();
+            final PieceLoader.PieceCell plaque = PlaqueFixture.atMarker(level, colony, target, pieceLevel);
+            return plaque == null ? List.of() : List.of(plaque);
         }
         final CalendarManager.Snapshot now = CalendarManager.current();
         if (now == null) {
@@ -372,6 +386,10 @@ public final class DecorWork {
         }
         if (wanted == SquareSets.WINTER) {
             out.add(foot());
+            final PieceLoader.PieceCell plaque = PlaqueFixture.onSquare(square, target, otherCells(target));
+            if (plaque != null) {
+                out.add(plaque);
+            }
         }
         // Q10: the festival market's stalls at the stall tags, only while the Trade Post bridge is on (none otherwise)
         out.addAll(MarketStalls.fixtures(target));
@@ -406,10 +424,26 @@ public final class DecorWork {
         return new PieceLoader.PieceCell(BlockPos.ZERO, SeasonsBlocks.FESTIVAL_TRUNK.get().defaultBlockState(), true, false, false, false, true);
     }
 
-    /** The world cells of a Town Square's {@code gift} and {@code launch} tags (its fixtures' cells); empty at the festival marker. */
+    /**
+     * The world cells of a Town Square's fixtures: its {@code gift} and {@code launch} tags, the market's stalls and, in the
+     * Winter Festival's set, the supporter plaque (0.4.0, S4); empty at the festival marker.
+     */
     static Set<BlockPos> fixtureCells(final Target target) {
+        final Set<BlockPos> out = otherCells(target);
+        if (target.building() instanceof BuildingTownSquare square && CalendarManager.current() != null
+                && SquareSets.wanted(square.order(), CalendarManager.current()) == SquareSets.WINTER) {
+            final BlockPos plaque = PlaqueFixture.squareCell(square, target, out);   // 0.4.0 (S4): the supporter plaque stands on the paving too
+            if (plaque != null) {
+                out.add(plaque);
+            }
+        }
+        return out;
+    }
+
+    /** The fixtures' cells other than the plaque's: the {@code gift} and {@code launch} cells and the market's stalls. */
+    private static Set<BlockPos> otherCells(final Target target) {
         if (!(target.building() instanceof BuildingTownSquare square)) {
-            return Set.of();
+            return new HashSet<>();
         }
         final Set<BlockPos> out = new HashSet<>();
         for (final String tag : List.of(BuildingTownSquare.TAG_GIFT, BuildingTownSquare.TAG_LAUNCH)) {
@@ -476,13 +510,31 @@ public final class DecorWork {
     }
 
     /** A square group needs no visit: no set wanted and nothing up, or the wanted set of this level decorated. */
-    private static boolean squareDone(final DecorLedger.GroupView group, final Target target, final int hutLevel) {
+    private static boolean squareDone(final ServerLevel level, final int colony, final DecorLedger.GroupView group, final Target target,
+                                      final int hutLevel) {
         final String path = piecePath(target, hutLevel);
         if (path == null) {
             return group == null || group.entries().isEmpty();
         }
         return group != null && group.decoratedDay() >= 0 && group.level() == pieceLevel(target, hutLevel) && group.piece().equals(path)
-                && !MarketStalls.open(group, target);   // Q10: a market wanted since the group was done is not done
+                && !MarketStalls.open(group, target)    // Q10: a market wanted since the group was done is not done
+                && !plaqueOpen(level, colony, group, target, pieceLevel(target, hutLevel));   // 0.4.0 (S4): nor a plaque switched on since
+    }
+
+    /** The supporter plaque is wanted now, has a free cell, and the group does not list it yet (a visit would put it up). */
+    private static boolean plaqueOpen(final ServerLevel level, final int colony, final DecorLedger.GroupView group, final Target target,
+                                      final int pieceLevel) {
+        final PieceLoader.PieceCell plaque;
+        if (target.building() instanceof BuildingTownSquare square) {
+            final CalendarManager.Snapshot now = CalendarManager.current();
+            if (now == null || SquareSets.wanted(square.order(), now) != SquareSets.WINTER) {
+                return false;
+            }
+            plaque = PlaqueFixture.onSquare(square, target, otherCells(target));
+        } else {
+            plaque = PlaqueFixture.atMarker(level, colony, target, pieceLevel);
+        }
+        return plaque != null && (group == null || !group.entries().containsKey(target.owner().pos().offset(plaque.rel())));
     }
 
     /**
@@ -660,7 +712,7 @@ public final class DecorWork {
             return false;
         }
         final PieceLoader.SquarePlan plan = PieceLoader.plan(level, piece, target.owner().pos(), pieceLevel(target, hutLevel), ledger, colony,
-                target.owner(), SeasonsConfig.needsMaterials(), fixtures(target, pieceLevel(target, hutLevel)));
+                target.owner(), SeasonsConfig.needsMaterials(), fixtures(level, colony, target, pieceLevel(target, hutLevel)));
         if (plan.waiting() || plan.cells() == 0 && piece.cells().isEmpty()) {
             return false;                             // (fixtures only, and their cells cannot be read now: nothing to do)
         }
@@ -968,7 +1020,7 @@ public final class DecorWork {
         // nobody stands in the tree while it goes up (S10c): every colonist in its box, the Decorator too, steps out first
         evict(level, squareBox(ledger, colony, marker, piece, fixtureCells(target)), marker);
         final PieceLoader.SquarePlan plan = PieceLoader.plan(level, piece, target.owner().pos(), pieceLevel, ledger, colony,
-                target.owner(), SeasonsConfig.needsMaterials(), fixtures(target, pieceLevel));
+                target.owner(), SeasonsConfig.needsMaterials(), fixtures(level, colony, target, pieceLevel));
         if (plan.waiting()) {
             return Outcome.of(0, 0, false, "waiting for the square's chunks to load");
         }

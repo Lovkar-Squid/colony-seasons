@@ -36,6 +36,8 @@ public final class DecoratorClient {
     public static void init(final IEventBus modBus) {
         modBus.addListener(DecoratorClient::registerLayers);
         modBus.addListener(DecoratorClient::registerModelType);
+        // 0.4.0 (S4): the supporter plaque's text
+        SupporterPlaqueRenderer.init(modBus);
     }
 
     private static void registerLayers(final EntityRenderersEvent.RegisterLayerDefinitions event) {
