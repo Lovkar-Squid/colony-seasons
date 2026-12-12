@@ -498,10 +498,10 @@ board to read on. The builder drew the fallback of section 4 instead.
 
 | Piece | File | Render |
 |---|---|---|
-| The plaque block: a dark-wood board with a gold frame (14 x 10 px) on a 2 px post, drawn by `tools/textures/plaque.py` (called from `make_all.py`) | `textures/block/supporter_plaque.png`, model `supporter_plaque`, blockstate `supporter_plaque` (four facings) | `docs/renders/supporter/2026-12-12-s4-plaque.png` (by the small spruce), `2026-12-12-s4-plaque-face.png` (the board with the two lines, layout preview with a stand-in font) |
+| The plaque block: a dark-wood board with a gold frame (14 x 10 px) on a 2 px post, drawn by `tools/textures/plaque.py` (called from `make_all.py`) | `textures/block/supporter_plaque.png`, model `supporter_plaque`, blockstate `supporter_plaque` (four facings) | `docs/renders/supporter/2026-12-12-s4-plaque.png` (by the small spruce), `2026-12-12-s4-plaque-face.png` (the board with the two lines for a short and a 16-character name: the vanilla font and the renderer's own layout, a layout preview, not an in-game capture) |
 | The two lines of text: white "With the support of" (`com.colony_seasons.plaque.line1`) above the owner's account name in gold, scaled down to fit a long name; drawn in the game's font by `client/SupporterPlaqueRenderer` | none (drawn when the block is rendered) | the face preview above |
 
 Decisions to look at: gold and white on a dark board against the design's brown on off-white; the plaque stands one cell
-beyond the tree at a marker (on a Town Square beside the gift cell) with no pad under it, where the design's picture has a
-3-block blackstone pad; no glow.
+beyond the tree at a marker (on a Town Square beside the gift cell, never on the side towards the tree) with no pad under it, where the design's picture has a
+3-block blackstone pad; no glow; half a pixel of dark wood between the text and the frame.
 

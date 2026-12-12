@@ -26,7 +26,8 @@ import java.util.Set;
  *
  * <ul>
  *   <li>on a Town Square: the first free cell beside the {@code gift} tag cell, in the order {@link #beside} gives (the
- *       cells to its two sides, then the one behind it, then the one before it), facing away from the tree;</li>
+ *       cells to its two sides, then the one behind it; never the one between the gift pile and the tree, which may be a
+ *       cell of the tree and would put the board's face against the gift pile), facing away from the tree;</li>
  *   <li>at the festival marker: the cell in front of the marker (the way its pennant faces), one beyond the footprint of
  *       the marker's tree piece, facing the way the marker does.</li>
  * </ul>
@@ -38,9 +39,9 @@ final class PlaqueFixture {
     private PlaqueFixture() {
     }
 
-    /** The cells beside a gift cell whose outward direction is {@code away}, in the order they are tried. */
+    /** The cells beside a gift cell whose outward direction is {@code away}, in the order they are tried (never towards the tree). */
     static List<Direction> beside(final Direction away) {
-        return List.of(away.getClockWise(), away.getCounterClockWise(), away, away.getOpposite());
+        return List.of(away.getClockWise(), away.getCounterClockWise(), away);
     }
 
     /** The plaque as a plan cell ({@code rel} to the anchor), or {@code null}: none wanted, or no cell for it. */

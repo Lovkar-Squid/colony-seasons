@@ -34,8 +34,11 @@ public final class SupporterPlaqueRenderer implements BlockEntityRenderer<Suppor
 
     /** A sign's text unit: one font pixel is 1/96 of a block (a standing sign's 0.6667 x 1/64 text scale). */
     private static final float UNIT = 1.0F / 96.0F;
-    /** The field the lines may take, in text units: the board's 12 px (tools/textures/plaque.py) is 72 units. */
-    static final float FIELD_WIDTH = 72.0F;
+    /**
+     * The width the lines may take, in text units: the board's 12 px field (tools/textures/plaque.py) is 72 units, less
+     * half a pixel at each side so that no line touches the gold frame.
+     */
+    static final float FIELD_WIDTH = 66.0F;
     /** The field's height, 8 px, in text units. */
     static final float FIELD_HEIGHT = 48.0F;
     /** The gap between the two lines, in text units. */

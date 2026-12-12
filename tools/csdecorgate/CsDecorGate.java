@@ -26,6 +26,8 @@ import me.lovkar.seasons.block.FestivalMarkerBlock;
 import me.lovkar.seasons.block.LanternStringBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.SeasonsBlocks;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlockEntity;
 import me.lovkar.seasons.block.WallDecorationBlock;
 import me.lovkar.seasons.calendar.CalendarManager;
 import me.lovkar.seasons.calendar.DateSource;
@@ -50,6 +52,9 @@ import me.lovkar.seasons.decor.DoorFinder;
 import me.lovkar.seasons.decor.PieceLoader;
 import me.lovkar.seasons.decor.SquareSets;
 import me.lovkar.seasons.decor.Squares;
+import me.lovkar.seasons.styles.StyleData;
+import me.lovkar.seasons.styles.SupporterStyles;
+import me.lovkar.seasons.supporters.Supporters;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -1699,6 +1704,52 @@ public class CsDecorGate {
         DecorPlacer.remove(level, ledger, colonyId, target.owner(), DecorPlacer.Stock.FREE);
         check(at + ": taken down, the square is as it was", changed(snap).isEmpty() && ledger.group(colonyId, target.owner()) == null,
                 changed(snap).size() + " cells differ");
+        titanPlaque(at, target, anchor, giftCells, snap);
+    }
+
+    /**
+     * 0.4.0 (S4): the supporter plaque on a real Town Square. With the colony's owner listed as a Titan (a made-up salt
+     * and the hash worked out here, nothing real) the square's plan gets the plaque on the first free cell beside the gift
+     * cell, never the one towards the tree, facing away from the tree; the visit puts it up with the owner's account name,
+     * and the take-down gives the square back as it was. The listing and the styles row it made are dropped afterwards, so
+     * the rest of the probe sees no supporter.
+     */
+    private void titanPlaque(final String at, final DecorWork.Target target, final BlockPos anchor, final List<BlockPos> giftCells,
+                             final Map<BlockPos, BlockState> snap) {
+        final String salt = "csdecorgate-made-up-salt";
+        Supporters.listingForTests = new Supporters.Listing(salt, Map.of(Supporters.hash(salt, owner.getUUID()), 3));
+        try {
+            check(at + ": S4: supporterLooks is on and the owner counts as a Titan", SeasonsConfig.supporterLooks()
+                    && SupporterStyles.look(level, colony).plaque(), String.valueOf(SupporterStyles.look(level, colony)));
+            final PieceLoader.PieceCell plaque = DecorWork.fixtures(level, colonyId, target, 1).stream()
+                    .filter(c -> c.state().getBlock() instanceof SupporterPlaqueBlock).findFirst().orElse(null);
+            final BlockPos gift = giftCells.isEmpty() ? null : giftCells.get(0);
+            final BlockPos cell = plaque == null ? null : anchor.offset(plaque.rel());
+            final Direction facing = plaque == null ? null : plaque.state().getValue(SupporterPlaqueBlock.FACING);
+            final boolean beside = cell != null && gift != null && cell.getY() == gift.getY() && gift.distManhattan(cell) == 1;
+            // never the cell between the gift pile and the tree; facing away: its face looks from the anchor
+            final boolean notInwards = cell != null && gift != null && (gift.getX() == anchor.getX() && gift.getZ() == anchor.getZ()
+                    || !cell.equals(gift.relative(Direction.getNearest(gift.getX() - anchor.getX(), 0, gift.getZ() - anchor.getZ()).getOpposite())));
+            final boolean away = cell != null && facing != null
+                    && facing.getStepX() * (cell.getX() - anchor.getX()) + facing.getStepZ() * (cell.getZ() - anchor.getZ()) > 0;
+            check(at + ": S4: a Titan colony's square plans the plaque beside its gift cell (not towards the tree), facing away from the tree",
+                    beside && notInwards && away, plaque + " at " + (cell == null ? "-" : cell.toShortString()) + ", gift " + gift);
+            final DecorWork.Outcome o = decorateFully(target, 5, DecorPlacer.Stock.FREE);
+            final DecorLedger.GroupView group = ledger.group(colonyId, target.owner());
+            final String name = SupporterPlaqueBlockEntity.clean(colony.getPermissions().getOwnerName());
+            final boolean up = cell != null && level.getBlockState(cell).getBlock() instanceof SupporterPlaqueBlock && group != null
+                    && group.entries().containsKey(cell) && level.getBlockEntity(cell) instanceof SupporterPlaqueBlockEntity be
+                    && !name.isEmpty() && be.getName().equals(name);
+            check(at + ": S4: the visit puts the plaque up with the owner's account name, listed in the square's group, the tree complete",
+                    o.complete() && up, o.status() + ", " + (cell == null ? "-" : level.getBlockState(cell) + " '" + name + "'"));
+            invariant(at + " plaque");
+            DecorPlacer.remove(level, ledger, colonyId, target.owner(), DecorPlacer.Stock.FREE);
+            check(at + ": S4: taken down with the plaque, the square is as it was", changed(snap).isEmpty()
+                    && ledger.group(colonyId, target.owner()) == null, changed(snap).size() + " cells differ");
+        } finally {
+            Supporters.listingForTests = null;
+            StyleData.get(level).dropColony(colonyId);
+        }
     }
 
     /** The order on the unturned square, with the set up from stock: sizes, Bare, Always, outside a window, an unknown value. */
