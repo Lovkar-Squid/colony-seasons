@@ -22,8 +22,8 @@ every earlier version, so nothing already standing changes by itself.
   look comes back with the tier. Anyone who may manage the hut can change the look.
 - The New Year emblem. At the end of each New Year show of a Colossus or Titan colony, the server draws the tier's mark
   in the sky in points of light, four times over about a second and a half. It costs no rocket, follows the existing
-  firework and festival settings, and is drawn whatever the player's particle setting is. It is a constellation of
-  points, not a filled picture.
+  firework and festival settings, and is drawn whatever the player's particle setting is. The marks are closed
+  outlines of points: a helmeted head for Colossus, a crown with a jewelled band for Titan.
 - To know who supports, the server reads the public list at supporters.lovkarsquid.com every 10 minutes. It holds salted
   hashes and no names; the server only downloads the list and sends it no player data. New server setting `supporters.supporterLooks` (true) in
   `colony_seasons-server.toml`: false reads nothing and every colony shows Classic, the choices kept.

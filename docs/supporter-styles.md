@@ -514,15 +514,27 @@ so nothing was drawn by the builder: `tools/emblems.py` turns two of them into t
 
 | Piece | Source | Note |
 |---|---|---|
-| The Colossus mark: a colossus head in purple `#A46CF0` points with white eye slits (17 x 22 cells, 36 points) | `emblem_colossus.png` | one lit pixel of the design's map is one cell and one point |
-| The Titan mark: a gold `#F7D055` crown with white jewels (21 x 17 cells, 38 points) | `emblem_crown.png` | the design drew a second Titan candidate, the Mantle signal (`emblem_signal.png`); the crown is the plan's own fallback for Titan. `python tools/emblems.py --write titan=<path to emblem_signal.png>` swaps it |
+| The Colossus mark: a colossus head in purple `#A46CF0` points with white eye slits (17 x 22 cells, 36 points; 97 dense, see below) | `emblem_colossus.png` | one lit pixel of the design's map is one cell and one point |
+| The Titan mark: a gold `#F7D055` crown with white jewels (21 x 17 cells, 38 points; 148 dense, see below) | `emblem_crown.png` | the design drew a second Titan candidate, the Mantle signal (`emblem_signal.png`); the crown is the plan's own fallback for Titan. `python tools/emblems.py --write titan=<path to emblem_signal.png>` swaps it |
 
 Decisions to look at: the design's maps are sparse (a spark every second pixel, the design's "2 px = 1 burst unit"), so at half
 a block a cell the marks are a constellation of points about a block apart, 8.5 to 10.5 blocks wide and 8 to 11 high, not a filled picture; the
 marks also follow the small dusk sparkle (three rockets) and not only the big show; the burst height the mark hangs at was
 measured on the rig (`Emblems.BURST_HEIGHT`).
 
-Layout previews of the two marks head-on (not in-game captures): `docs/screenshots/2026-12-12-s5-emblem-colossus.png` and `2026-12-12-s5-emblem-titan.png`, made by `python tools/emblems.py --preview docs/screenshots`.
+**The owner's answer (12 Dec 2026): denser marks.** He looked at the sparse previews and asked for denser points. The
+marks keep their shapes, sizes and colours; `tools/emblem_maps/draw.py` draws them again as character grids with closed
+lines, and `tools/emblems.py` now reads those maps by default (the design's sparse maps stay in the main checkout's design folder):
+
+| Mark | Cells | Points | What changed |
+|---|---|---|---|
+| Colossus | 17 x 22 | 97 (was 36) | continuous dome, brim, sides and jaw; a ridge on the helmet, brows, a nose, a closed mouth; three-cell white eye slits |
+| Titan | 21 x 17 | 148 (was 38) | continuous posts and three-peak outline, a jewel above each peak; a solid gold band with a white jewel cross in the middle and one jewel each side |
+
+Both stay under the limits (24 x 24 cells, 220 points, 4 colours). A drawing now sends 97 or 148 points to each player in range,
+four times over 1.5 seconds.
+
+Layout previews of the two dense marks head-on (not in-game captures): `docs/screenshots/2026-12-12-s5-emblem-colossus.png` and `2026-12-12-s5-emblem-titan.png`, made by `python tools/emblems.py --preview <folder>`.
 
 ### S6 (release)
 

@@ -12,9 +12,11 @@ the letters a to d and '.'.
   python tools/emblems.py --print  [colossus=<png> titan=<png>]   (needs Pillow, so no -I)
   python tools/emblems.py --write  [colossus=<png> titan=<png>]
 
-Without arguments the PNGs are the design pass's maps in the sibling checkout of the main repo
-(../colony-seasons/design/supporter/textures/fireworks/): emblem_colossus.png for Colossus and emblem_crown.png for
-Titan (the design also drew emblem_signal.png: pass titan=<that file> to use it instead).
+Without arguments the PNGs are the dense maps in tools/emblem_maps/ (emblem_colossus.png for Colossus,
+emblem_crown.png for Titan), drawn by tools/emblem_maps/draw.py after the owner asked for denser marks (12 Dec 2026).
+The design pass's sparse maps are in the sibling checkout of the main repo
+(../colony-seasons/design/supporter/textures/fireworks/), with a second Titan candidate, emblem_signal.png: pass
+titan=<that file> to use it instead.
 """
 import pathlib
 import re
@@ -23,7 +25,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JAVA = ROOT / "src" / "me" / "lovkar" / "seasons" / "festival" / "Emblems.java"
 DESIGN = ROOT.parent / "colony-seasons" / "design" / "supporter" / "textures" / "fireworks"
-DEFAULT = {"colossus": DESIGN / "emblem_colossus.png", "titan": DESIGN / "emblem_crown.png"}
+MAPS = ROOT / "tools" / "emblem_maps"
+DEFAULT = {"colossus": MAPS / "emblem_colossus.png", "titan": MAPS / "emblem_crown.png"}
 
 MAX_SIDE = 24
 MAX_POINTS = 220

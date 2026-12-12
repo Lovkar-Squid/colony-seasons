@@ -34,6 +34,9 @@ owner's tier on Lovkar's public supporter list (docs/supporter-styles.md is the 
   `csstyles emblem`.
 - **S6, release.** Version 0.4.0-beta.1, the README, CurseForge page, VERIFY.md and this changelog, the renders in
   `docs/renders/supporter/`, and the Gold needles with sixteen tips.
+- **Owner, 12 Dec: denser emblems.** The owner asked for denser marks. `tools/emblem_maps/draw.py` draws both again with
+  closed lines (Colossus 97 points, was 36; Titan 148, was 38; same cells and colours) and `tools/emblems.py` reads those
+  maps by default. The previews `docs/screenshots/2026-12-12-s5-emblem-*.png` show the dense marks.
 
 ## 0.3.0 - unreleased - the snowed-over ground
 
