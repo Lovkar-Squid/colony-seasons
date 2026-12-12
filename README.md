@@ -246,7 +246,7 @@ level, set and state, "festival marker", or no square.
 
 With a main square, the colonists gather at the tree cell and stand on the square's `gather` spots (the 0.1.0 ring only
 when a square has none), its hut is the colony's leisure site in the gathering hours, the tree is lit from there and the
-lighting rockets go up from its tree cell, and the New Year shows leave from the crate. Who comes and when is as before
+lighting rockets go up from its tree cell, and the New Year shows start from the crate and go up over the whole colony, from the roofs of its buildings too. Who comes and when is as before
 (`events.whoComes`).
 
 ### Seasonal touches in the planters
