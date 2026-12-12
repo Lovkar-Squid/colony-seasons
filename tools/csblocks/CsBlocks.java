@@ -10,6 +10,8 @@ import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.SeasonsBlocks;
 import me.lovkar.seasons.block.StyleProps;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -86,6 +88,9 @@ import java.util.UUID;
  *       drops the plain item; the festival needles (a Mantle tree's spruce leaves) have no item, every state a variant,
  *       the leaves and hoe tags, no decay, a full leaf cube, spruce leaves to shears and to silk touch and nothing by hand,
  *       spruce leaves on pick-block, fire, lava and pistons as for spruce leaves.</li>
+ *   <li>0.4.0, chunk S4: the supporter plaque: no item, in no list, every state a variant, nothing dropped, no pick-block,
+ *       collision at the post only, breaks with the block it stands on, its block entity (type, the name cleaned to at most
+ *       16 characters of [A-Za-z0-9_] on load, NBT round trip, the update tag and packet clients read it from).</li>
  * </ul>
  * Prints "[csblocks] CHECK ..." lines and "[csblocks] RESULT csblocks: PASS|FAIL", then halts. The words "error"
  * and "exception" stay out of the details: the rig takes such a line for a failure.
@@ -145,6 +150,7 @@ public class CsBlocks {
                 blockEntities();
                 lightInState();
                 festivalNeedles();
+                supporterPlaque();
                 styledDrops();
                 setOutLights();
             } else if (ticks == LIGHT_ON_CHECK) {
@@ -205,6 +211,10 @@ public class CsBlocks {
             check("the block-only street pieces are in no list and have no item", BuiltInRegistries.ITEM.getOptional(id("street_garland")).isEmpty()
                     && BuiltInRegistries.ITEM.getOptional(id("street_lights")).isEmpty()
                     && SeasonsBlocks.ALL.stream().noneMatch(d -> d == SeasonsBlocks.STREET_GARLAND || d == SeasonsBlocks.STREET_LIGHTS), "");
+            check("the supporter plaque is in no list and has no item or recipe", BuiltInRegistries.ITEM.getOptional(id("supporter_plaque")).isEmpty()
+                    && SeasonsBlocks.SUPPORTER_PLAQUE.get().asItem() == Items.AIR
+                    && SeasonsBlocks.ALL.stream().noneMatch(d -> d == SeasonsBlocks.SUPPORTER_PLAQUE)
+                    && server.getRecipeManager().byKey(id("supporter_plaque")).isEmpty(), "");
         }
     }
 
@@ -215,6 +225,7 @@ public class CsBlocks {
         all.add(SeasonsBlocks.STREET_GARLAND);
         all.add(SeasonsBlocks.STREET_LIGHTS);
         all.add(SeasonsBlocks.FESTIVAL_NEEDLES);
+        all.add(SeasonsBlocks.SUPPORTER_PLAQUE);
         for (final DeferredBlock<? extends Block> block : all) {
             final Path path = file.findResource("assets", NS, "blockstates", name(block) + ".json");
             if (!Files.exists(path)) {
@@ -610,6 +621,64 @@ public class CsBlocks {
                         + SeasonsBlocks.FIREWORK_CRATE.get().defaultBlockState().hasProperty(StyleProps.FINISH) + " "
                         + SeasonsBlocks.LANTERN_POST.get().defaultBlockState().hasProperty(StyleProps.STYLE),
                 "true true true true true true false");
+    }
+
+    /** The supporter plaque (0.4.0, S4): no item, nothing dropped, the post's collision, breaks with its support, its block entity. */
+    private void supporterPlaque() {
+        final Block plaque = SeasonsBlocks.SUPPORTER_PLAQUE.get();
+        final var registries = level.registryAccess();
+        final BlockPos at = spot(48, 10);
+        level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        for (final Direction facing : Direction.Plane.HORIZONTAL) {
+            level.setBlock(at, plaque.defaultBlockState().setValue(SupporterPlaqueBlock.FACING, facing), Block.UPDATE_ALL);
+            final BlockState placed = level.getBlockState(at);
+            final var collision = placed.getCollisionShape(level, at).bounds();
+            final var outline = placed.getShape(level, at).bounds();
+            // the post only: 2 x 6 x 2 px; the outline is the board and the post, 14 px along the board
+            check("supporter_plaque facing " + facing + ": collision at the post only, outline the whole board",
+                    placed.is(plaque) && Math.abs(collision.getXsize() - 2 / 16.0) < 1e-6 && Math.abs(collision.getZsize() - 2 / 16.0) < 1e-6
+                            && Math.abs(collision.getYsize() - 6 / 16.0) < 1e-6
+                            && Math.abs((facing.getAxis() == Direction.Axis.Z ? outline.getXsize() : outline.getZsize()) - 14 / 16.0) < 1e-6
+                            && Math.abs(outline.getYsize() - 1.0) < 1e-6, "collision " + collision + ", outline " + outline);
+        }
+        final BlockState state = plaque.defaultBlockState().setValue(SupporterPlaqueBlock.FACING, Direction.EAST);
+        level.setBlock(at, state, Block.UPDATE_ALL);
+        check("supporter_plaque: nothing dropped, nothing on pick-block", Block.getDrops(state, level, at, null).isEmpty()
+                && plaque.getCloneItemStack(level, at, state).isEmpty(), Block.getDrops(state, level, at, null).toString());
+        check("supporter_plaque: has a block entity of its own type", SupporterPlaqueBlockEntity.class.isInstance(level.getBlockEntity(at))
+                && SeasonsBlocks.SUPPORTER_PLAQUE_ENTITY.get().isValid(state)
+                && !SeasonsBlocks.SUPPORTER_PLAQUE_ENTITY.get().isValid(SeasonsBlocks.GIFT_PILE.get().defaultBlockState()), String.valueOf(level.getBlockEntity(at)));
+        if (level.getBlockEntity(at) instanceof SupporterPlaqueBlockEntity be) {
+            checkEq("supporter_plaque: new plaque has no name", be.getName(), "");
+            checkEq("supporter_plaque: the name is cleaned when set (illegal characters dropped, 16 at most)",
+                    SupporterPlaqueBlockEntity.clean("Ab c!?_9-" + (char) 233 + "Z".repeat(16)), "Abc_9" + "Z".repeat(11));
+            check("supporter_plaque: a name is set and reported as changed once", be.setName("Test_Owner_1") && !be.setName("Test_Owner_1")
+                    && be.getName().equals("Test_Owner_1"), be.getName());
+            final CompoundTag tag = be.saveWithFullMetadata(registries);
+            checkEq("supporter_plaque saved id", tag.getString("id"), NS + ":supporter_plaque");
+            final BlockEntity back = BlockEntity.loadStatic(at, state, tag, registries);
+            check("supporter_plaque NBT round trip", back instanceof SupporterPlaqueBlockEntity b && b.getName().equals("Test_Owner_1"),
+                    back instanceof SupporterPlaqueBlockEntity b ? b.getName() : String.valueOf(back));
+            final CompoundTag dirty = tag.copy();
+            dirty.putString("name", "x y<z>/" + "Q".repeat(40));
+            final BlockEntity cleaned = BlockEntity.loadStatic(at, state, dirty, registries);
+            check("supporter_plaque: a bad name in a save is cleaned on load", cleaned instanceof SupporterPlaqueBlockEntity b
+                    && b.getName().equals("xyz" + "Q".repeat(13)), cleaned instanceof SupporterPlaqueBlockEntity b ? b.getName() : String.valueOf(cleaned));
+            final CompoundTag update = be.getUpdateTag(registries);
+            final SupporterPlaqueBlockEntity client = new SupporterPlaqueBlockEntity(at, state);
+            client.handleUpdateTag(update, registries);                        // what a client does with the chunk's tag
+            final var packet = be.getUpdatePacket();
+            check("supporter_plaque: the update tag and packet carry the name", update.getString("name").equals("Test_Owner_1")
+                    && client.getName().equals("Test_Owner_1") && packet instanceof net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket d
+                    && d.getTag().getString("name").equals("Test_Owner_1"), update.toString());
+        } else {
+            check("supporter_plaque block entity", false, String.valueOf(level.getBlockEntity(at)));
+        }
+        // stands like a sign: the block below goes, the plaque goes with it and nothing is dropped
+        level.setBlock(at.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        check("supporter_plaque breaks with the block it stands on, and drops nothing", level.getBlockState(at).isAir()
+                && level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2.0)).isEmpty(), String.valueOf(level.getBlockState(at)));
+        check("supporter_plaque cannot stand on air", !state.canSurvive(level, at), "");
     }
 
     /** The festival needles (0.4.0): a Mantle tree's spruce leaves, no item, the drops and tags of the leaves they stand for. */

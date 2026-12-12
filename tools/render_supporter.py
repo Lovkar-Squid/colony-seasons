@@ -2,7 +2,7 @@
 Blender headless) reading the mod's own resources/assets, to put beside the design pass's pictures.
 
 Run:  bash tools/render_decor.sh supporter [group ...]      (Blender 5.1; BLENDER overrides its path)
-Groups (default all): styles, stars, night, needles, pieces
+Groups (default all but pieces and plaque): styles, stars, night, needles, pieces, plaque (S4: the plaque by the small spruce, and its board)
 Writes docs/renders/supporter/ (RENDER_DATE overrides the date of the file names):
   <date>-s3-tree-<look>.png, <date>-s3-wall-<look>.png     the level-5 tree and the 7-wide wall in each of the seven looks
   <date>-s3-sheet-looks.png                                one row per look: tree, a 1:1 piece of it, the wall
@@ -255,6 +255,40 @@ def gold_needles_compare():
     return path
 
 
+CAM_PLAQUE = dict(yaw=-28, pitch=18, ortho=3.4, target=[0.4, 0.9, 3.6], res=[1100, 900])
+PLAQUE_NAME = "Sample_Name"      # made up: the repository holds no supporter's name
+
+
+def plaque_scene():
+    """The small spruce at a marker and the plaque one cell beyond it, facing the way the marker does (south)."""
+    s = Structure("plaque")
+    ground_patch(s, r=8, plaza=6.6)
+    blocks = dict(s.blocks)
+    for p, b in piece("village_spruce_full"):
+        blocks[p] = look_state(b, False, "classic", "classic")
+    blocks[(0, 1, 0)] = "minecraft:spruce_log[axis=y]"
+    blocks[(0, 1, 4)] = f"{NS}:supporter_plaque[facing=south]"
+    return blocks
+
+
+def plaque_face():
+    """The plaque's board as the block entity renderer draws it (two lines, white above gold, the name scaled to fit),
+    on the mod's own texture. A layout preview with a stand-in font: the game draws the vanilla font."""
+    tex = Image.open(os.path.join(ROOT, "resources", "assets", NS, "textures", "block", "supporter_plaque.png")).convert("RGBA")
+    scale = 40
+    board = tex.crop((1, 0, 15, 10)).resize((14 * scale, 10 * scale), Image.NEAREST)
+    d = ImageDraw.Draw(board)
+    line1 = render_decor.font(int(scale * 1.15))
+    line2 = render_decor.font(int(scale * 1.6))
+    d.text((7 * scale, int(2.6 * scale)), "With the support of", fill=(0xF4, 0xF1, 0xEA), font=line1, anchor="mm")
+    d.text((7 * scale, int(6.3 * scale)), PLAQUE_NAME, fill=(0xF0, 0xC0, 0x30), font=line2, anchor="mm")
+    out = Image.new("RGB", (board.width + 80, board.height + 80), PAPER)
+    out.paste(board.convert("RGB"), (40, 40))
+    path = os.path.join(OUT, f"{DATE}-s4-plaque-face.png")
+    out.save(path, optimize=True)
+    return path
+
+
 def main():
     groups = sys.argv[1:] or ["styles", "stars", "night", "needles"]
     os.makedirs(OUT, exist_ok=True)
@@ -272,7 +306,11 @@ def main():
     if "night" in groups:
         jobs.append(job("tree-mantle-night", tree_scene("mantle", "signal", lit=True), CAM_TREE, night=True, bg=SKY_MANTLE))
         jobs.append(job("tree-gold-night", tree_scene("gold", "shape_1", lit=True), CAM_TREE, night=True))
+    if "plaque" in groups:
+        jobs.append(dict(job("plaque", plaque_scene(), CAM_PLAQUE), out=os.path.join(OUT, f"{DATE}-s4-plaque.png")))
     render(jobs)
+    if "plaque" in groups:
+        print(plaque_face())
     if "styles" in groups:
         print(sheet_looks())
     if "stars" in groups:

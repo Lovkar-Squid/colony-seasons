@@ -6,12 +6,17 @@ import me.lovkar.seasons.block.LargeStarBlock;
 import me.lovkar.seasons.block.Lights;
 import me.lovkar.seasons.block.SeasonsBlocks;
 import me.lovkar.seasons.block.StyleProps;
+import me.lovkar.seasons.block.SupporterPlaqueBlock;
+import me.lovkar.seasons.block.SupporterPlaqueBlockEntity;
+import me.lovkar.seasons.block.FestivalMarkerBlock;
 import me.lovkar.seasons.calendar.CalendarManager;
 import me.lovkar.seasons.calendar.DateSource;
 import me.lovkar.seasons.colony.DecoratorModules;
 import me.lovkar.seasons.decor.DecorEvents;
 import me.lovkar.seasons.decor.DecorLedger;
 import me.lovkar.seasons.decor.DecorPlacer;
+import me.lovkar.seasons.decor.DecorWork;
+import me.lovkar.seasons.decor.PieceLoader;
 import me.lovkar.seasons.decor.StyleSweep;
 import me.lovkar.seasons.styles.Choice;
 import me.lovkar.seasons.styles.Look;
@@ -21,8 +26,11 @@ import me.lovkar.seasons.styles.SupporterStyles;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -35,6 +43,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -72,6 +81,15 @@ import java.util.UUID;
  *       wreath waiting and the tab counting it; the far chunk loaded again: done after the retry; Mantle: the needles;
  *       the owner's tier gone: Classic; back: Mantle again; supporterLooks off: Classic; on: Mantle; the wreath put up by
  *       hand untouched throughout; the take-down removes every styled block and hands back what was paid.</li>
+ *   <li>{@code plaque} (chunk S4, the Titan plaque, plan section 4): a Titan colony that never chose gets a plaque beside
+ *       its tree at the festival marker (one cell beyond the piece, facing the marker's way), the owner's account name in its
+ *       block entity and in the client's update tag, listed in the square's group, and a row of its own in the styles file;
+ *       no plaque with the owner not a Titan, with supporterLooks off or with the plaque switched off; the owner's tier
+ *       gone (no choice ever saved) and the plaque switched off in the Style tab's server path: the sweep takes it down by
+ *       the exact-state rule, the tree stays; the tier back or the plaque switched on: a visit puts it up again (the
+ *       square is a place to go to again); an occupied cell does not block the tree (the plan of a soft plaque cell that is
+ *       taken equals the plan without it) and is never touched; a change of the owner's account name is refreshed on the
+ *       board by the sweep; the plaque goes with the square at take-down.</li>
  * </ul>
  */
 final class StyleBlocks {
@@ -487,6 +505,302 @@ final class StyleBlocks {
         p.now("place: the take-down", () -> {
             takeDown("place, at the end", new TreeMap<>(stock.taken));
             handUntouched("place, at the end");
+        });
+    }
+
+    // ================================================================ plaque (chunk S4)
+
+    /** The marker's facing: the tree piece is turned by it and the plaque stands in front of the marker, facing the same way. */
+    private static final Direction MARKER_FACING = Direction.SOUTH;
+    /** The tree at hut level 1: the small spruce. */
+    private static final int HUT_LEVEL = 1;
+
+    private BlockPos plaqueAt;
+    private BlockState plaqueState;
+    private int groupSize;
+    /** The cells round the marker before anything was put up. */
+    private final Map<BlockPos, BlockState> plaqueBefore = new HashMap<>();
+    /** What the plaque's board should read: the owner's account name, cleaned. */
+    private String plaqueName;
+
+    private DecorWork.Target squareTarget() {
+        return DecorWork.Target.square(marker, MARKER_FACING, PieceLoader.PACK);
+    }
+
+    private List<PieceLoader.PieceCell> fixtures() {
+        return DecorWork.fixtures(p.level, id(), squareTarget(), HUT_LEVEL);
+    }
+
+    /** One decorating visit after another until the square is complete (or a visit places nothing). */
+    private DecorWork.Outcome decorate() {
+        DecorWork.Outcome o;
+        int rounds = 0;
+        do {
+            o = DecorWork.decorate(p.level, id(), squareTarget(), HUT_LEVEL, DecorPlacer.Stock.FREE, DecorWork.day(p.level), ledger());
+        } while (!o.complete() && o.placed() > 0 && ++rounds < 20);
+        return o;
+    }
+
+    /** The cell the plaque must take, worked out here from the piece's own cells: one beyond the farthest one in front of the marker. */
+    private BlockPos expectedCell() {
+        final PieceLoader.Piece piece = PieceLoader.request(p.level, PieceLoader.PACK, PieceLoader.pathFor(HUT_LEVEL), MARKER_FACING);
+        int far = 0;
+        for (final PieceLoader.PieceCell cell : piece.cells()) {
+            far = Math.max(far, cell.rel().getZ());          // south is +z
+        }
+        return marker.relative(MARKER_FACING, far + 1);
+    }
+
+    private SupporterPlaqueBlockEntity plaqueEntity() {
+        return p.level.getBlockEntity(plaqueAt) instanceof SupporterPlaqueBlockEntity be ? be : null;
+    }
+
+    private boolean plaqueUp() {
+        return p.level.getBlockState(plaqueAt) == plaqueState && ledger().isOurs(id(), square, plaqueAt, plaqueState);
+    }
+
+    private boolean plaqueGone() {
+        return p.level.getBlockState(plaqueAt).isAir() && ledger().at(plaqueAt) == null;
+    }
+
+    private int groupEntries() {
+        final DecorLedger.GroupView g = ledger().group(id(), square);
+        return g == null ? 0 : g.entries().size();
+    }
+
+    /** The server's board and the client's: the name in the block entity and in the tag and packet clients read. */
+    private void nameEverywhere(final String when, final String name) {
+        final SupporterPlaqueBlockEntity be = plaqueEntity();
+        p.check(when + ": the board reads the owner's account name", be != null && be.getName().equals(name), be == null ? "no block entity" : "'" + be.getName() + "', wanted '" + name + "'");
+        if (be == null) {
+            return;
+        }
+        final CompoundTag tag = be.getUpdateTag(p.level.registryAccess());
+        final ClientboundBlockEntityDataPacket packet = be.getUpdatePacket() instanceof ClientboundBlockEntityDataPacket d ? d : null;
+        final SupporterPlaqueBlockEntity client = new SupporterPlaqueBlockEntity(plaqueAt, plaqueState);
+        client.handleUpdateTag(tag, p.level.registryAccess());                  // what a client does with the chunk's tag
+        p.check(when + ": the client's tag and packet carry the same name", tag.getString("name").equals(name) && packet != null
+                && packet.getType() == SeasonsBlocks.SUPPORTER_PLAQUE_ENTITY.get() && packet.getTag().getString("name").equals(name)
+                && client.getName().equals(name), tag.toString());
+    }
+
+    void planPlaque() {
+        p.now("setup", () -> {
+            p.quietWorld();
+            setDate(p.server);
+            p.buildColony();
+            p.looks(true);
+            p.ownerTier("titan");
+            p.check("MineColonies' colony manager is loaded (the sweep runs)", DecorEvents.managerLoaded(), "");
+            ground();
+            p.level.setBlock(marker, SeasonsBlocks.FESTIVAL_MARKER.get().defaultBlockState().setValue(FestivalMarkerBlock.FACING, MARKER_FACING),
+                    Block.UPDATE_ALL);
+            plaqueName = SupporterPlaqueBlockEntity.clean(p.colony.getPermissions().getOwnerName());
+            p.check("the owner has an account name to put on a board", !plaqueName.isEmpty(), "'" + p.colony.getPermissions().getOwnerName() + "' -> '" + plaqueName + "'");
+            p.check("the Titan colony that never chose has no row, and its look in force has the plaque (on by default)",
+                    !p.data().has(id()) && SupporterStyles.look(p.level, p.colony).equals(new Look("classic", "classic", "none", true)),
+                    String.valueOf(SupporterStyles.look(p.level, p.colony)));
+        });
+        p.step(new CsStyles.Step("plaque: the small spruce loads at the marker", 400, true) {
+            @Override
+            boolean tick() {
+                return PieceLoader.request(p.level, PieceLoader.PACK, PieceLoader.pathFor(HUT_LEVEL), MARKER_FACING) != null;
+            }
+
+            @Override
+            void end(final boolean done) {
+                p.check("plaque: the small spruce piece loads", done, "after " + t + " ticks");
+            }
+        });
+        p.now("plaque: what the plan asks for", () -> {
+            for (int dx = -8; dx <= 8; dx++) {
+                for (int dz = -8; dz <= 8; dz++) {
+                    for (int dy = 0; dy <= 12; dy++) {
+                        final BlockPos at = marker.offset(dx, dy, dz);
+                        plaqueBefore.put(at, p.level.getBlockState(at));
+                    }
+                }
+            }
+            plaqueAt = expectedCell();
+            plaqueState = SeasonsBlocks.SUPPORTER_PLAQUE.get().defaultBlockState().setValue(SupporterPlaqueBlock.FACING, MARKER_FACING);
+            final List<PieceLoader.PieceCell> cells = fixtures();
+            p.check("plaque: a Titan colony's marker plan has one fixture, the plaque, in front of the marker one beyond the tree, facing away",
+                    cells.size() == 1 && cells.get(0).state() == plaqueState && marker.offset(cells.get(0).rel()).equals(plaqueAt)
+                            && !cells.get(0).trunk() && !cells.get(0).giftPile() && !cells.get(0).tree(), cells + " at " + plaqueAt.toShortString());
+            p.check("plaque: its cell is free paving now", p.level.getBlockState(plaqueAt).isAir() && p.level.getBlockState(plaqueAt.below()).isSolid(),
+                    p.level.getBlockState(plaqueAt) + " over " + p.level.getBlockState(plaqueAt.below()));
+            p.ownerTier("waker");
+            p.checkEq("plaque: a Waker's colony has no plaque in its plan", fixtures().size(), 0);
+            p.ownerTier("colossus");
+            p.checkEq("plaque: a Colossus's colony has no plaque in its plan", fixtures().size(), 0);
+            p.ownerTier("titan");
+            p.looks(false);
+            p.checkEq("plaque: with supporterLooks off there is none", fixtures().size(), 0);
+            p.looks(true);
+            p.checkEq("plaque: Titan and the looks on: there is one again", fixtures().size(), 1);
+            p.check("plaque: a Titan colony with the plaque switched off has none in its plan, kept as the choice", offPlan(), "");
+        });
+        p.now("plaque: the Decorator puts the tree and the plaque up", () -> {
+            final DecorWork.Outcome o = decorate();
+            p.check("plaque: the square is complete", o.complete() && o.placed() >= 0, o.status());
+            plaqueEntity();
+            p.check("plaque: the plaque stands in the cell, listed exactly as it stands, free (nothing paid), in the square's group",
+                    plaqueUp() && !ledger().at(plaqueAt).entry().paid() && ledger().group(id(), square).entries().containsKey(plaqueAt),
+                    p.level.getBlockState(plaqueAt) + ", " + ledger().at(plaqueAt));
+            nameEverywhere("plaque placed", plaqueName);
+            groupEntries();
+            groupSize = groupEntries();
+            p.check("plaque: the tree stands too (a trunk and a star in the group)", groupSize > 20 && ledger().group(id(), square).entries().values().stream()
+                    .anyMatch(e -> e.state().is(SeasonsBlocks.TREE_STAR.get()) || e.state().is(SeasonsBlocks.LARGE_STAR.get())), groupSize + " entries");
+            p.check("plaque: the colony got a row in the styles file with the plaque shown (the sweep can find it later)",
+                    p.data().has(id()) && p.data().shown(id()).plaque() && p.data().choice(id()).equals(Choice.DEFAULT), p.data().shown(id()) + " / " + p.data().choice(id()));
+            ledgerIsWorld("plaque, placed");
+        });
+        p.now("plaque: with the plaque up, the square is no place to go to", () -> {
+            final DecorWork.Target next = DecorWork.nextToDecorate(p.level, p.colony, HUT_LEVEL, marker, ledger(), DecorPlacer.Stock.FREE, DecorWork.day(p.level));
+            p.check("plaque: nextToDecorate does not offer the finished square", next == null || !next.owner().equals(square), String.valueOf(next));
+            p.checkEq("plaque: a further visit places nothing", DecorWork.decorate(p.level, id(), squareTarget(), HUT_LEVEL, DecorPlacer.Stock.FREE,
+                    DecorWork.day(p.level), ledger()).placed(), 0);
+        });
+        // ---- the owner's tier goes: no choice was ever saved, the row the plaque made lets the sweep find it
+        p.now("plaque: the owner stops supporting", () -> p.ownerTier(null));
+        takenDown("the owner's tier gone");
+        p.now("plaque: the owner is a Titan again, the square is a place to go to again", () -> {
+            p.ownerTier("titan");
+            p.checkEq("plaque: the look in force has the plaque again", SupporterStyles.look(p.level, p.colony).plaque(), true);
+            final DecorWork.Target next = DecorWork.nextToDecorate(p.level, p.colony, HUT_LEVEL, marker, ledger(), DecorPlacer.Stock.FREE, DecorWork.day(p.level));
+            p.check("plaque: the tier back: the finished square is offered again (a plaque is open)", next != null && next.owner().equals(square), String.valueOf(next));
+            final DecorWork.Outcome o = decorate();
+            p.check("plaque: a visit puts only the plaque up again, the same cell, the same name", o.complete() && plaqueUp() && groupEntries() == groupSize,
+                    o.status() + ", " + groupEntries() + " entries");
+            nameEverywhere("plaque back", plaqueName);
+            ledgerIsWorld("plaque, back");
+        });
+        // ---- switched off in the Style tab's server path
+        p.now("plaque: the owner switches the plaque off", () -> {
+            SupporterStyles.choose(p.level, p.colony, "plaque", "off", "csstyles");
+            p.checkEq("plaque: the look in force has none", SupporterStyles.look(p.level, p.colony).plaque(), false);
+        });
+        takenDown("the plaque switched off");
+        p.now("plaque: a visit puts none up while it is off", () -> {
+            final DecorWork.Outcome o = decorate();
+            p.check("plaque: nothing placed, the cell stays empty", o.placed() == 0 && plaqueGone() && groupEntries() == groupSize - 1, o.status());
+            SupporterStyles.choose(p.level, p.colony, "plaque", "on", "csstyles");
+            final DecorWork.Outcome back = decorate();
+            p.check("plaque: switched on again, a visit puts it up", back.complete() && plaqueUp() && groupEntries() == groupSize, back.status());
+            nameEverywhere("plaque on again", plaqueName);
+        });
+        // ---- a name that changes: the sweep refreshes the board
+        p.now("plaque: the colony gets another owner", () -> {
+            p.listed(p.stranger(), "titan");
+            final boolean set = p.colony.getPermissions().setOwner(p.stranger());
+            plaqueName = SupporterPlaqueBlockEntity.clean(p.colony.getPermissions().getOwnerName());
+            p.check("plaque: the colony's owner is another player now, with a name to show", set && plaqueName.length() > 0
+                    && !plaqueName.equals(SupporterPlaqueBlockEntity.clean(p.owner.getName().getString())), set + " '" + p.colony.getPermissions().getOwnerName() + "'");
+            p.checkEq("plaque: the new owner is a Titan too, the look is the same", SupporterStyles.look(p.level, p.colony).plaque(), true);
+        });
+        p.step(new CsStyles.Step("plaque: the sweep refreshes the name", StyleSweep.CHECK_INTERVAL * 3 + 200, true) {
+            @Override
+            boolean tick() {
+                final SupporterPlaqueBlockEntity be = plaqueEntity();
+                return be != null && be.getName().equals(plaqueName);
+            }
+
+            @Override
+            void end(final boolean done) {
+                p.check("plaque: the board shows the new owner's name after the sweep's own check", done, "after " + t + " ticks");
+                nameEverywhere("plaque renamed", plaqueName);
+                p.check("plaque: the same block, still listed exactly", plaqueUp(), String.valueOf(p.level.getBlockState(plaqueAt)));
+            }
+        });
+        // ---- an occupied cell never blocks the tree, and is never touched
+        p.now("plaque: the cell is taken", () -> {
+            final DecorPlacer.Removed r = DecorPlacer.remove(p.level, ledger(), id(), square, DecorPlacer.Stock.FREE);
+            p.check("plaque: the whole square comes down, the plaque with it", r.removed() == groupSize && plaqueGone() && ledger().group(id(), square) == null
+                    && ledger().entries(id()).isEmpty(), r + ", " + groupSize + " listed");
+            p.level.setBlock(plaqueAt, Blocks.COBBLESTONE.defaultBlockState(), Block.UPDATE_ALL);
+            p.checkEq("plaque: a taken cell is no plaque cell: the plan has none", fixtures().size(), 0);
+            final PieceLoader.Piece piece = PieceLoader.request(p.level, PieceLoader.PACK, PieceLoader.pathFor(HUT_LEVEL), MARKER_FACING);
+            final PieceLoader.PieceCell plaque = new PieceLoader.PieceCell(plaqueAt.subtract(marker), plaqueState, false, false, false, false, false);
+            final PieceLoader.SquarePlan with = PieceLoader.plan(p.level, piece, marker, HUT_LEVEL, ledger(), id(), square, false, List.of(plaque));
+            final PieceLoader.SquarePlan without = PieceLoader.plan(p.level, piece, marker, HUT_LEVEL, ledger(), id(), square, false, List.of());
+            p.check("plaque: a plaque cell that is taken when the plan is made is soft: the same cells, none blocked, the tree fits, no slot for it",
+                    with.cells() == without.cells() && with.blocked() == without.blocked() && with.fits() && without.fits()
+                            && with.slots().size() == without.slots().size() && with.slots().stream().noneMatch(s -> s.pos().equals(plaqueAt)),
+                    with.cells() + "/" + with.blocked() + "/" + with.slots().size() + " against " + without.cells() + "/" + without.blocked() + "/" + without.slots().size());
+            final DecorWork.Outcome o = decorate();
+            p.check("plaque: the tree goes up complete round the taken cell, and the cell is left alone",
+                    o.complete() && groupEntries() == groupSize - 1 && p.level.getBlockState(plaqueAt).is(Blocks.COBBLESTONE) && ledger().at(plaqueAt) == null,
+                    o.status() + ", " + groupEntries() + " of " + (groupSize - 1));
+        });
+        p.now("plaque: the cell is free again", () -> {
+            p.level.setBlock(plaqueAt, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            final DecorWork.Target next = DecorWork.nextToDecorate(p.level, p.colony, HUT_LEVEL, marker, ledger(), DecorPlacer.Stock.FREE, DecorWork.day(p.level));
+            p.check("plaque: the finished square is offered again for the plaque", next != null && next.owner().equals(square), String.valueOf(next));
+            final DecorWork.Outcome o = decorate();
+            p.check("plaque: and the plaque goes up", o.complete() && plaqueUp() && groupEntries() == groupSize, o.status());
+        });
+        // ---- the take-down
+        p.now("plaque: the take-down", () -> {
+            final DecorPlacer.Removed r = DecorPlacer.remove(p.level, ledger(), id(), square, DecorPlacer.Stock.FREE);
+            final List<String> left = new ArrayList<>();
+            for (final Map.Entry<BlockPos, BlockState> e : surroundings().entrySet()) {
+                if (p.level.getBlockState(e.getKey()) != e.getValue()) {
+                    left.add(e.getKey().toShortString() + " " + p.level.getBlockState(e.getKey()));
+                }
+            }
+            p.check("plaque: the take-down removes the square with the plaque and leaves nothing", r.removed() == groupSize && plaqueGone()
+                    && ledger().entries(id()).isEmpty() && left.isEmpty() && p.level.getEntitiesOfClass(ItemEntity.class, new AABB(marker).inflate(12)).isEmpty(),
+                    r + ", left " + (left.isEmpty() ? "none" : left.get(0)));
+        });
+    }
+
+    /** Every cell round the marker (the probe's wall, the marker itself, the bare air) as it is now: what the take-down must give back. */
+    private Map<BlockPos, BlockState> surroundings() {
+        final Map<BlockPos, BlockState> all = new LinkedHashMap<>();
+        for (int dx = -8; dx <= 8; dx++) {
+            for (int dz = -8; dz <= 8; dz++) {
+                for (int dy = 0; dy <= 12; dy++) {
+                    final BlockPos at = marker.offset(dx, dy, dz);
+                    all.put(at, plaqueBefore.getOrDefault(at, p.level.getBlockState(at)));
+                }
+            }
+        }
+        return all;
+    }
+
+    /** The plaque switched off in the plan: kept as the choice, no fixture. */
+    private boolean offPlan() {
+        final Choice before = p.data().choice(id());
+        final boolean had = p.data().has(id());
+        p.data().setChoice(id(), new Choice("classic", "classic", "none", false));
+        final boolean none = fixtures().isEmpty();
+        if (had) {
+            p.data().setChoice(id(), before);
+        } else {
+            p.data().dropColony(id());
+        }
+        return none;
+    }
+
+    /** Waits for the sweep to take the plaque down by itself (tier gone, plaque off): the plaque gone, the tree not. */
+    private void takenDown(final String why) {
+        p.step(new CsStyles.Step("plaque: the sweep takes the plaque down (" + why + ")", StyleSweep.CHECK_INTERVAL * 3 + 200, true) {
+            @Override
+            boolean tick() {
+                return plaqueGone() && SupporterStyles.pendingCells(p.level, p.colony) == 0;
+            }
+
+            @Override
+            void end(final boolean done) {
+                p.check("plaque, " + why + ": the sweep took the plaque down", done, "after " + t + " ticks");
+                p.check("plaque, " + why + ": no plaque, nothing dropped, the ledger forgot it, the tree stands untouched", plaqueGone()
+                        && groupEntries() == groupSize - 1 && p.level.getEntitiesOfClass(ItemEntity.class, new AABB(plaqueAt).inflate(3.0)).isEmpty(),
+                        groupEntries() + " of " + (groupSize - 1));
+                p.check("plaque, " + why + ": no plaque in the plan any more", fixtures().isEmpty(), String.valueOf(fixtures()));
+                p.checkEq("plaque, " + why + ": the look shown has no plaque", p.data().shown(id()).plaque(), false);
+                ledgerIsWorld("plaque, " + why);
+            }
         });
     }
 
