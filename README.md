@@ -413,6 +413,28 @@ because a mod depends on finding its own model there, all year round: blocks wit
 own from other mods than Domum Ornamentum, and blocks whose model draws itself through Fabric's rendering API (which Sodium
 brings along).
 
+## Supporter looks
+
+Colonies whose owner supports Lovkar's mods can give the Decorator's work a different look in the Style tab of his
+hut: colour palettes, gold decorations and a gold tree, other tree stars, a mark in the New Year fireworks, and more.
+The looks are cosmetic only; they change nothing else. To know who supports, the server reads the public list at
+supporters.lovkarsquid.com every 10 minutes (it holds salted hashes, no names). Server owners can turn this off with
+`supporterLooks = false` in `colony_seasons-server.toml`.
+
+What each level of support opens (the tier that counts is the colony owner's):
+
+| Tier | What it opens |
+| --- | --- |
+| Everyone | Classic, the look of every earlier version, and the default |
+| Waker and up | one of four colour palettes for the wreath bow and berries, the garland bows, the lantern-string glass, the fairy-light bulbs, the baubles and the tinsel |
+| Colossus and up | also Gold: gold decorations and a gold tree with gilded needle tips; a choice of three other shapes for the small and the large tree star; a mark of the tier in the New Year fireworks |
+| Titan | also Mantle, the whole tree in dark needles with teal ornaments and a signal star; a plaque by the tree that reads "With the support of" and the owner's Minecraft name |
+
+Rows the owner may not use show a lock and the tier they need, and the server checks every choice again. The choice is
+saved per colony. If the owner stops supporting, the colony shows Classic, the choice is kept, and the look comes back
+with the tier. Anyone who may manage the hut can change the look. With the list unreadable, or `supporterLooks` false,
+every colony shows Classic and nothing else breaks.
+
 ## Effects on the game
 
 There are three switches in the server config, all off by default. With all three off the mod changes looks, sounds,
@@ -463,6 +485,7 @@ constant in `SeasonsConfig.java`.
 | `decorator` | whether he needs materials (`needsMaterials`, true), how many buildings he starts per game day (`buildingsPerDayBase` 2, `buildingsPerDayPerLevel` 2), the most decorations on one side (`maxPerSide`, 6), whether he dresses his Workshop's storeroom (`storeroomDressing`, true), whether he hangs thin street lights (`streetLights`, false) |
 | `events` | when the gathering starts and ends (game ticks 8500 and 10500), who comes (`everyone_once_a_day`), the midnight show (true), gifts per player per day (1) |
 | `effects` | the three switches above (all false) and how strong each one is |
+| `supporters` | `supporterLooks` (true): the server reads the public supporter list every 10 minutes and a colony whose owner supports the mods may choose cosmetic looks; false reads nothing and every colony shows Classic, the choices kept (see Supporter looks) |
 | `links` | `showWelcome` (true): the one chat line with the Discord and Patreon links (see Links) |
 | `compat` | `tradePostBridge` (true): the Trade Post stalls and their payments; does nothing without Trade Post |
 
