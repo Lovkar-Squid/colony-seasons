@@ -174,6 +174,8 @@ public final class Fireworks {
     private static int midnightShows;
     private static int decoratorShows;
     private static int serverShows;
+    /** New Year shows whose finale came (the emblem is fired, whether or not the owner has a mark): the probe's count. */
+    private static int finales;
     private static volatile int keptUp;
     /** Tests replace this ("is a player in the colony?"); null asks the level's real players. */
     private static BiPredicate<ServerLevel, IColony> presence;
@@ -200,6 +202,11 @@ public final class Fireworks {
 
     public static int midnightShows() {
         return midnightShows;
+    }
+
+    /** New Year shows whose finale came: the emblem fired once their queue was through ({@link Emblems#DELAY} ticks after the last rocket). */
+    public static int finales() {
+        return finales;
     }
 
     /** Dusk shows the Decorator launched himself. */
@@ -349,6 +356,7 @@ public final class Fireworks {
             }
             it.remove();
             if (run.flown > 0) {
+                finales++;
                 Emblems.fire(server, run.dimension, run.colony, run.emblemSite());
             }
         }

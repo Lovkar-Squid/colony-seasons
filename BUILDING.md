@@ -112,7 +112,8 @@ bash tools/probe.sh csfestival newyear        # the New Year dusk of the in-game
                                               # every New Year show (the sprinted dusk, the rain dusks, the kit's) leaves from
                                               # at least 3 places across the colony, 8 blocks or more between the two furthest,
                                               # each with open sky above it and inside the claim, never two rockets in a row from
-                                              # one place, flight 2 or 3; the lit tree's greeting stays at the square's site; a
+                                              # one place, flight 2 or 3, the finale (the emblem) fired once after the last
+                                              # rocket (the rain and kit dusks); the lit tree's greeting stays at the square's site; a
                                               # rocket whose roof is not loaded at take-off leaves from the site, and goes back
                                               # to the stock when the site is not loaded either
 bash tools/probe.sh csfestival square         # Q4: the same colony with a Town Square instead of the marker (its blueprint pasted
@@ -123,7 +124,7 @@ bash tools/probe.sh csfestival square         # Q4: the same colony with a Town 
                                               # tree's box), the gift pile at the gift cell and the one crate at the launch cell,
                                               # the dusk shows from that crate and, once it is gone, from the launch tag's cell
                                               # (the square's site, the first of the show's places; the rest are the roofs of the
-                                              # colony's other buildings, with the same spread checks as in newyear);
+                                              # colony's other buildings, the same spread and finale checks as in newyear);
                                               # with the gather tags gone the crowd finds the ring again; the order Bare in the
                                               # window: the tree down, the gift pile and the crate stay and hand out gifts
 bash tools/restart.sh csfestival              # a gift taken and the tree lit, a restart: refused again, still lit, nothing repeated
