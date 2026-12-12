@@ -510,19 +510,22 @@ final class StyleEmblems {
 
     /** Follows the rockets of the shows: the height each was last seen at, and the climb of that tick (where it burst, about). */
     private void follow() {
-        final AABB box = new AABB(marker).inflate(60, 60, 60);
+        final AABB box = new AABB(marker).inflate(120, 120, 120);
         final List<FireworkRocketEntity> up = p.level.getEntitiesOfClass(FireworkRocketEntity.class, box);
         final Map<Integer, Boolean> seen = new HashMap<>();
         for (final FireworkRocketEntity e : up) {
             seen.put(e.getId(), true);
             final net.minecraft.world.item.component.Fireworks own = e.getItem().get(net.minecraft.core.component.DataComponents.FIREWORKS);
-            flying.put(e.getId(), new double[]{e.getY(), e.getDeltaMovement().y, own == null ? 0 : own.flightDuration()});
+            // [3] is the height it left from: the top of the block it took off over (the show leaves from roofs, so each rocket has its own)
+            final double[] before = flying.get(e.getId());
+            flying.put(e.getId(), new double[]{e.getY(), e.getDeltaMovement().y, own == null ? 0 : own.flightDuration(),
+                    before != null ? before[3] : Math.floor(e.getY() - 1.1 + 1e-6) + 1.1});
         }
         flying.entrySet().removeIf(en -> {
             if (seen.containsKey(en.getKey())) {
                 return false;
             }
-            final double h = en.getValue()[0] + en.getValue()[1] - (marker.getY() + 1.1);
+            final double h = en.getValue()[0] + en.getValue()[1] - en.getValue()[3];
             heights.add(h);
             byFlight.computeIfAbsent((int) en.getValue()[2], k -> new ArrayList<>()).add(h);
             return true;
